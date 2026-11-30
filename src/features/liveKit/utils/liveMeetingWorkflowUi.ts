@@ -105,6 +105,20 @@ export function buildLiveWorkflowStatusLabel(options: {
 }): string {
   const { loading, decision, meeting, allPresent, missingEmails } = options;
   if (loading) return 'Loading…';
+
+  switch (decision?.status) {
+    case 'pending':
+      return 'Ready for live review';
+    case 'reviewed':
+      return 'Review complete · Pending final approval';
+    case 'approved':
+      return 'Review approved · Document approved';
+    case 'rejected':
+      return 'Rejected';
+    default:
+      break;
+  }
+
   if (!allPresent) {
     if (meeting && missingEmails.length > 0) {
       return formatWaitingWorkflowParticipants(meeting, missingEmails);
@@ -112,16 +126,5 @@ export function buildLiveWorkflowStatusLabel(options: {
     return 'Waiting for participants';
   }
 
-  switch (decision?.status) {
-    case 'pending':
-      return 'Ready for live review';
-    case 'reviewed':
-      return 'Review approved';
-    case 'approved':
-      return 'Review approved · Document approved';
-    case 'rejected':
-      return 'Rejected';
-    default:
-      return 'Workflow';
-  }
+  return 'Live approval';
 }

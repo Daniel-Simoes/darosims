@@ -1,49 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, fetchDocumentFileBlob } from '../../../lib/api';
 import type { DocumentRecord } from '../../../types/documents';
+
 export function useMeetingDocumentPreview(documentId: string | undefined) {
   const [document, setDocument] = useState<DocumentRecord | null>(null);
   const [fileUrl, setFileUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const fileUrlRef = useRef<string | null>(null);
 
-  useEffect(() => {
+  const reload = useCallback(async () => {
     if (!documentId?.trim()) return;
-
-    let active = true;
-    let objectUrl: string | null = null;
 
     setLoading(true);
     setError(null);
 
-    void (async () => {
-      try {
-        const { document: doc } = await api.getDocument(documentId);
-        if (!active) return;
-        setDocument(doc);
+    try {
+      const { document: doc } = await api.getDocument(documentId);
+      setDocument(doc);
 
-        if (doc.fileName) {
-          const blob = await fetchDocumentFileBlob(documentId);
-          if (!active) return;
-          objectUrl = URL.createObjectURL(blob);
-          setFileUrl(objectUrl);
-        } else {
-          setFileUrl(null);
+      if (doc.fileName) {
+        const blob = await fetchDocumentFileBlob(documentId);
+        if (fileUrlRef.current) {
+          URL.revokeObjectURL(fileUrlRef.current);
         }
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Could not load document');
+        const objectUrl = URL.createObjectURL(blob);
+        fileUrlRef.current = objectUrl;
+        setFileUrl(objectUrl);
+      } else {
+        if (fileUrlRef.current) {
+          URL.revokeObjectURL(fileUrlRef.current);
+          fileUrlRef.current = null;
         }
-      } finally {
-        if (active) setLoading(false);
+        setFileUrl(null);
       }
-    })();
-
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load document');
+    } finally {
+      setLoading(false);
+    }
   }, [documentId]);
 
-  return { document, fileUrl, loading, error };
+  useEffect(() => {
+    if (!documentId?.trim()) return undefined;
+    void reload();
+    return () => {
+      if (fileUrlRef.current) {
+        URL.revokeObjectURL(fileUrlRef.current);
+        fileUrlRef.current = null;
+      }
+    };
+  }, [documentId, reload]);
+
+  return { document, fileUrl, loading, error, reload };
 }

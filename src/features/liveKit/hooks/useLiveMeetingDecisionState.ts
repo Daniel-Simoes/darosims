@@ -17,6 +17,7 @@ import {
   missingWorkflowParticipantEmails,
 } from '../utils/liveMeetingWorkflowUi';
 import { useAuth } from '../../authentication/context/AuthContext';
+import { normalizeTeamEmail } from '../../../lib/legacyEmails';
 
 export function useLiveMeetingDecisionState(meetingId: string) {
   const room = useRoomContext();
@@ -157,13 +158,21 @@ export function useLiveMeetingDecisionState(meetingId: string) {
       setDecision(result.decision);
       notifyDocumentUpdated(result.document?.id ?? result.meeting.documentId);
       publishDecisionBroadcast(result.decision.status);
+
+      const bundle = await refresh();
+      if (bundle.meeting.status === 'in_progress') {
+        const ended = await approvalMeetingsApi.endMeeting(meetingId);
+        setMeeting(ended.meeting);
+      } else {
+        setMeeting(bundle.meeting);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed');
       throw err;
     } finally {
       setActionBusy(false);
     }
-  }, [meetingId, notifyDocumentUpdated, publishDecisionBroadcast]);
+  }, [meetingId, notifyDocumentUpdated, publishDecisionBroadcast, refresh]);
 
   const runReject = useCallback(
     async (reason: string) => {
@@ -232,6 +241,16 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const meetingLive = meeting?.status === 'in_progress';
   const showWorkflowActions = allParticipantsPresent && meetingLive;
 
+  const userEmail = normalizeTeamEmail(user?.email) ?? user?.email?.trim().toLowerCase();
+  const decisionApproverEmail =
+    decision?.approverEmail?.trim() ?
+      normalizeTeamEmail(decision.approverEmail) ?? decision.approverEmail.trim().toLowerCase()
+    : undefined;
+  const decisionReviewerEmail =
+    decision?.reviewerEmail?.trim() ?
+      normalizeTeamEmail(decision.reviewerEmail) ?? decision.reviewerEmail.trim().toLowerCase()
+    : undefined;
+
   const statusLabel = buildLiveWorkflowStatusLabel({
     loading,
     decision,
@@ -241,17 +260,20 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   });
 
   const canActAsReviewer =
-    userMeetingRoles.includes('reviewer') || livekitRole === 'reviewer';
+    userMeetingRoles.includes('reviewer') ||
+    livekitRole === 'reviewer' ||
+    Boolean(userEmail && decisionReviewerEmail && userEmail === decisionReviewerEmail);
   const canActAsApprover =
-    userMeetingRoles.includes('approver') || livekitRole === 'approver';
+    userMeetingRoles.includes('approver') ||
+    livekitRole === 'approver' ||
+    Boolean(userEmail && decisionApproverEmail && userEmail === decisionApproverEmail);
   const canActAsAuthor = userMeetingRoles.includes('author') || livekitRole === 'author';
 
   const canApproveReview =
-    showWorkflowActions && canActAsReviewer && decision?.status === 'pending';
+    meetingLive && canActAsReviewer && decision?.status === 'pending' && showWorkflowActions;
   const canRejectReview = canApproveReview;
 
-  const canApproveDocument =
-    showWorkflowActions && canActAsApprover && decision?.status === 'reviewed';
+  const canApproveDocument = meetingLive && canActAsApprover && decision?.status === 'reviewed';
   const canRejectDocument = canApproveDocument;
 
   const showAuthorDocument =
@@ -260,7 +282,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     (decision?.status === 'pending' || decision?.status === 'reviewed');
 
   const canFinishCycle =
-    allParticipantsPresent && canActAsAuthor && decision?.status === 'approved';
+    meetingLive && canActAsAuthor && decision?.status === 'approved';
 
   return {
     meeting,

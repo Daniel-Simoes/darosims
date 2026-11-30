@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { ConnectionStateToast, RoomAudioRenderer, useConnectionState } from '@livekit/components-react';
 import type { ApprovalMeetingRecord } from '../../../types/approvalMeetings';
 import { useMeetingDocumentPreview } from '../hooks/useMeetingDocumentPreview';
@@ -33,8 +33,15 @@ function formatConnectionState(state: string): string {
 
 export function DarosLiveMeetingInner({ meeting, onLeave }: DarosLiveMeetingInnerProps) {
   const connectionState = useConnectionState();
-  const { document: docRecord, fileUrl, loading, error } = useMeetingDocumentPreview(meeting.documentId);
+  const { document: docRecord, fileUrl, loading, error, reload } = useMeetingDocumentPreview(
+    meeting.documentId,
+  );
   const decisionState = useLiveMeetingDecisionState(meeting.id);
+
+  useEffect(() => {
+    if (!decisionState.decision?.status) return;
+    void reload();
+  }, [decisionState.decision?.status, reload]);
   const documentSession = useLiveMeetingDocumentSession(meeting, docRecord, fileUrl);
   const isHost = Boolean(
     documentSession.syncEnabled && documentSession.canControl && decisionState.role === 'author',

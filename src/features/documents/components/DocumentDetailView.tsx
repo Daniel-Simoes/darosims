@@ -760,7 +760,7 @@ export function DocumentDetailView({
   const showWorkflowStepper =
     !isEditing &&
     (isCreator || (openRevision && isRevisionStarter)) &&
-    (pendingReview || pendingFinalApproval);
+    (pendingReview || pendingFinalApproval || document.status === 'Active');
 
   return (
     <div className="dd-page">
