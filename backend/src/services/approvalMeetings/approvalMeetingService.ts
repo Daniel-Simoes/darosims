@@ -26,6 +26,7 @@ import {
   assertMeetingJoinAllowed,
   isMeetingPastLiveWindow,
 } from '@/lib/approvalMeetings/meetingJoinWindow';
+import { recordDocumentSubmissionSideEffects } from '@/services/documents/documentSubmissionSideEffects';
 import {
   assertUserIsDocumentApprover,
   assertUserIsDocumentReviewer,
@@ -266,7 +267,12 @@ export async function startApprovalMeeting(
   assertMeetingFingerprint(document, meeting.contentFingerprint);
 
   if (document.approvalWorkflow === 'live' && !document.submittedAt) {
-    await submitDocumentForApproval(document.id, meeting.createdBy);
+    const submitted = await submitDocumentForApproval(document.id, auth.email);
+    await recordDocumentSubmissionSideEffects(submitted, auth, {
+      approvalMeetingId: meeting.id,
+      meetingScheduledAt: meeting.scheduledStartsAt,
+      meetingTimezone: meeting.timezone,
+    });
   }
 
   const updated = transitionMeetingStatus(meeting, 'in_progress');

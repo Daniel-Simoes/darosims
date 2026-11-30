@@ -29,7 +29,21 @@ export function isMeetingPastLiveWindow(meeting: ApprovalMeetingRecord, now: Dat
 
 export function canJoinLiveMeeting(meeting: ApprovalMeetingRecord): boolean {
   if (isMeetingJoinWindowExpired(meeting)) return false;
+  if (meetingLiveStatusDisplay(meeting).statusKey === 'expired') return false;
   return meeting.status === 'scheduled' || meeting.status === 'in_progress';
+}
+
+/** Decision row copy on the document meetings panel (live session ended without approve/reject). */
+export function meetingDecisionPanelLabel(
+  meeting: ApprovalMeetingRecord,
+  decisionStatus?: string,
+): string {
+  const status = decisionStatus?.trim() || 'pending';
+  if (meetingLiveStatusDisplay(meeting).statusKey !== 'expired') {
+    return status;
+  }
+  if (status === 'approved' || status === 'rejected') return status;
+  return 'incomplete';
 }
 
 const MEETING_SCHEDULE_FMT: Intl.DateTimeFormatOptions = {

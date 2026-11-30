@@ -4,7 +4,8 @@ import {
   createApprovalMeeting,
   listApprovalMeetingsForDocument,
 } from '@/lib/approvalMeetings';
-import { getDocumentById, updateDocument } from '@/lib/documents';
+import { getDocumentById, submitDocumentForApproval, updateDocument } from '@/lib/documents';
+import { recordDocumentSubmissionSideEffects } from '@/services/documents/documentSubmissionSideEffects';
 import { sendLiveMeetingInvitations } from '@/services/approvalMeetings/liveMeetingInvitationService';
 import { createDocumentEvent } from '@/lib/documentEvents';
 import { canAuthUserViewDocument } from '@/lib/documentVisibility';
@@ -114,6 +115,8 @@ export async function POST(request: Request) {
           approvalMeetingId: meeting.id,
           meetingDecisionId: decision.id,
           version: String(meeting.documentVersion),
+          meetingScheduledAt: meeting.scheduledStartsAt,
+          meetingTimezone: meeting.timezone,
         },
       });
 
@@ -121,6 +124,15 @@ export async function POST(request: Request) {
         approvalWorkflow: 'live',
         activeApprovalMeetingId: meeting.id,
       });
+
+      if (!document.submittedAt) {
+        const submitted = await submitDocumentForApproval(document.id, auth.email);
+        await recordDocumentSubmissionSideEffects(submitted, auth, {
+          approvalMeetingId: meeting.id,
+          meetingScheduledAt: meeting.scheduledStartsAt,
+          meetingTimezone: meeting.timezone,
+        });
+      }
 
       if (sendInvitations) {
         savedMeeting = await sendLiveMeetingInvitations(meeting.id, document, auth);

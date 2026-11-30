@@ -59,6 +59,45 @@ function formatReviewDateTime(iso?: string): string {
   });
 }
 
+function formatLiveMeetingSchedule(
+  metadata: DocumentEventRecord['metadata'] | undefined,
+): string {
+  const at = metadata?.meetingScheduledAt?.trim();
+  if (!at) return '';
+  const tz = metadata?.meetingTimezone?.trim() || 'UTC';
+  try {
+    return new Date(at).toLocaleString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone: tz,
+    });
+  } catch {
+    return at;
+  }
+}
+
+function isLiveWorkflowEvent(metadata: DocumentEventRecord['metadata'] | undefined): boolean {
+  return Boolean(metadata?.approvalMeetingId?.trim());
+}
+
+function liveMeetingSchedulePhrase(metadata: DocumentEventRecord['metadata'] | undefined): string {
+  const schedule = formatLiveMeetingSchedule(metadata);
+  const tz = metadata?.meetingTimezone?.trim() || 'UTC';
+  if (schedule) return `meeting ${schedule} (${tz})`;
+  return 'Daros Live meeting';
+}
+
+function skipLiveMeetingEchoEvent(event: DocumentEventRecord): boolean {
+  if (event.type === 'approval_meeting_reviewed') return true;
+  if (event.type === 'approval_meeting_started') return true;
+  if (event.type === 'approval_meeting_ended' && event.metadata?.action === 'approved') return true;
+  return false;
+}
+
 function daysBetween(fromIso: string, toIso: string): number | null {
   const from = new Date(fromIso);
   const to = new Date(toIso);
@@ -548,12 +587,16 @@ export function buildDocumentReviewTimeline(
     }
 
     if (event.type.startsWith('approval_meeting_')) {
+      if (skipLiveMeetingEchoEvent(event)) continue;
       const actorEmail =
         pickEmail(event.actorEmail) || resolveEmail(event.actorName, teamUsers);
+      const scheduleNote = formatLiveMeetingSchedule(event.metadata);
       steps.push({
         id: `${event.type}-${event.id}`,
         title: getDocumentEventLabel(event.type),
-        description: eventDescription(event, doc),
+        description: scheduleNote
+          ? `${eventDescription(event, doc)} Meeting: ${scheduleNote}.`
+          : eventDescription(event, doc),
         date: formatReviewDateTime(event.createdAt),
         byEmail: actorEmail,
       });
@@ -570,7 +613,9 @@ export function buildDocumentReviewTimeline(
       steps.push({
         id: `${event.type}-${event.id}`,
         title: event.type === 'resubmitted' ? 'Resubmitted for review' : 'Submitted for review',
-        description: 'Submitted for review.',
+        description: isLiveWorkflowEvent(event.metadata)
+          ? `Submitted for review ahead of ${liveMeetingSchedulePhrase(event.metadata)}.`
+          : 'Submitted for review.',
         date: formatReviewDateTime(event.createdAt),
         byEmail: submitterEmail,
         toEmail: reviewerEmail,
@@ -582,11 +627,14 @@ export function buildDocumentReviewTimeline(
       const reviewerEmail =
         pickEmail(event.actorEmail) || resolveEmail(event.actorName, teamUsers);
       const toEmail = pickEmail(event.metadata?.recipientEmail);
-
       steps.push({
         id: `reviewed-${event.id}`,
         title: 'Document reviewed',
-        description: toEmail ? 'Sent for final approval.' : 'Review completed.',
+        description: isLiveWorkflowEvent(event.metadata)
+          ? `Review completed during ${liveMeetingSchedulePhrase(event.metadata)}.`
+          : toEmail
+            ? 'Sent for final approval.'
+            : 'Review completed.',
         date: formatReviewDateTime(event.createdAt),
         byEmail: reviewerEmail,
         toEmail: toEmail,
@@ -666,6 +714,12 @@ export function buildDocumentReviewTimeline(
         ? Number.parseFloat(approvedVersionLabel)
         : Number.NaN;
 
+      const approvalDescription = isLiveWorkflowEvent(event.metadata)
+        ? `Approved for controlled use during ${liveMeetingSchedulePhrase(event.metadata)}.`
+        : ['Approved for controlled use', reviewTiming ? `· ${reviewTiming}` : '']
+            .filter(Boolean)
+            .join(' ');
+
       steps.push({
         id: `approved-${event.id}`,
         title: approvedVersionLabel
@@ -673,9 +727,7 @@ export function buildDocumentReviewTimeline(
               Number.isFinite(approvedVersion) ? approvedVersion : doc.version,
             )} approved`
           : 'Document approved',
-        description: ['Approved for controlled use', reviewTiming ? `· ${reviewTiming}` : '']
-          .filter(Boolean)
-          .join(' '),
+        description: approvalDescription,
         date: formatReviewDateTime(event.createdAt),
         byEmail: approverEmail,
         version: Number.isFinite(approvedVersion) ? approvedVersion : undefined,

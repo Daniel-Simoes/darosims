@@ -47,6 +47,18 @@ function assertMeetingActive(meeting: ApprovalMeetingRecord) {
   }
 }
 
+function liveMeetingAuditMetadata(
+  meeting: ApprovalMeetingRecord,
+  extra?: Record<string, string | undefined>,
+) {
+  return {
+    approvalMeetingId: meeting.id,
+    meetingScheduledAt: meeting.scheduledStartsAt,
+    meetingTimezone: meeting.timezone,
+    ...extra,
+  };
+}
+
 function assertDocumentBinding(meeting: ApprovalMeetingRecord, document: DocumentRecord) {
   const version = Number(document.version);
   const safeVersion = Number.isFinite(version) ? version : 1;
@@ -140,11 +152,10 @@ export async function recordLiveMeetingReview(
     type: 'reviewed',
     actorEmail: auth.email,
     actorName: auth.name,
-    metadata: {
-      approvalMeetingId: meeting.id,
+    metadata: liveMeetingAuditMetadata(meeting, {
       meetingDecisionId: decision.id,
       recipientEmail: approverEmail ?? undefined,
-    },
+    }),
   });
 
   await createDocumentEvent({
@@ -224,11 +235,10 @@ export async function recordLiveMeetingApprove(
     type: 'approved',
     actorEmail: auth.email,
     actorName: auth.name,
-    metadata: {
+    metadata: liveMeetingAuditMetadata(meeting, {
       version: String(approved.version),
-      approvalMeetingId: meeting.id,
       meetingDecisionId: closedDecision.id,
-    },
+    }),
   });
 
   if (archivedOnApprove) {

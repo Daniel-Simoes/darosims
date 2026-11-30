@@ -103,6 +103,12 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     void ensureMeetingStarted().catch(() => undefined);
   }, [ensureMeetingStarted]);
 
+  const notifyDocumentUpdated = useCallback((documentId: string) => {
+    window.dispatchEvent(
+      new CustomEvent('daros:document-workflow-updated', { detail: { documentId } }),
+    );
+  }, []);
+
   const runReview = useCallback(async () => {
     setActionBusy(true);
     setError(null);
@@ -110,6 +116,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
       const result = await approvalMeetingsApi.reviewInMeeting(meetingId);
       setMeeting(result.meeting);
       setDecision(result.decision);
+      notifyDocumentUpdated(meeting?.documentId ?? result.meeting.documentId);
       publishDecisionBroadcast(result.decision.status);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Review failed');
@@ -117,7 +124,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     } finally {
       setActionBusy(false);
     }
-  }, [meetingId, publishDecisionBroadcast]);
+  }, [meetingId, meeting?.documentId, notifyDocumentUpdated, publishDecisionBroadcast]);
 
   const runApprove = useCallback(async () => {
     setActionBusy(true);
@@ -126,6 +133,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
       const result = await approvalMeetingsApi.approveInMeeting(meetingId);
       setMeeting(result.meeting);
       setDecision(result.decision);
+      notifyDocumentUpdated(result.document?.id ?? result.meeting.documentId);
       publishDecisionBroadcast(result.decision.status);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed');
@@ -133,7 +141,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     } finally {
       setActionBusy(false);
     }
-  }, [meetingId, publishDecisionBroadcast]);
+  }, [meetingId, notifyDocumentUpdated, publishDecisionBroadcast]);
 
   const runReject = useCallback(
     async (reason: string) => {

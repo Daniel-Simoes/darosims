@@ -28,6 +28,8 @@ export interface DocumentEventMetadata {
   rejectionStage?: 'review' | 'approval';
   approvalMeetingId?: string;
   meetingDecisionId?: string;
+  meetingScheduledAt?: string;
+  meetingTimezone?: string;
 }
 
 export interface DocumentEventRecord {

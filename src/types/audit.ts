@@ -36,6 +36,8 @@ export interface DocumentEventRecord {
     rejectionStage?: 'review' | 'approval';
     approvalMeetingId?: string;
     meetingDecisionId?: string;
+    meetingScheduledAt?: string;
+    meetingTimezone?: string;
   };
 }
 

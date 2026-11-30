@@ -270,6 +270,16 @@ export function DocumentRegisterView({
     loadDocuments();
   }, [loadDocuments, refreshKey]);
 
+  useEffect(() => {
+    const onWorkflowUpdated = () => {
+      invalidateCachedData(REGISTER_LIST_CACHE_KEY);
+      invalidateCachedData('archives:list');
+      void loadDocuments();
+    };
+    window.addEventListener('daros:document-workflow-updated', onWorkflowUpdated);
+    return () => window.removeEventListener('daros:document-workflow-updated', onWorkflowUpdated);
+  }, [loadDocuments]);
+
 
   function updateField<K extends keyof typeof emptyForm>(key: K, value: (typeof emptyForm)[K]) {
     setForm((prev) => {

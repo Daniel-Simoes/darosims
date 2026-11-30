@@ -1,5 +1,6 @@
 import { apiFetch } from './client';
 import type { ApprovalMeetingRecord, MeetingDecisionRecord } from '../../types/approvalMeetings';
+import type { DocumentRecord } from '../../types/documents';
 
 export type LiveKitTokenResponse = {
   token: string;
@@ -110,6 +111,7 @@ export const approvalMeetingsApi = {
     return apiFetch<{
       meeting: ApprovalMeetingRecord;
       decision: MeetingDecisionRecord;
+      document: DocumentRecord;
     }>(`/api/approval-meetings/${meetingId}/approve`, { method: 'POST' });
   },
 

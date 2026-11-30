@@ -39,11 +39,10 @@ function JoinButtonSpinner() {
   );
 }
 
-function participantForRole(
-  participants: ApprovalMeetingParticipant[],
-  role: ApprovalMeetingParticipant['role'],
-): string {
-  return participants.find((p) => p.role === role)?.displayName ?? '—';
+function participantInitial(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed === '—') return '?';
+  return trimmed.charAt(0).toUpperCase();
 }
 
 function LiveMeetingsSectionHeader() {
@@ -62,6 +61,17 @@ function LiveMeetingsSectionHeader() {
         </p>
       </div>
     </div>
+  );
+}
+
+function MeetingCardIcon() {
+  return (
+    <span className="dd-live-meeting-card-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <rect x="3" y="5" width="14" height="14" rx="2" />
+        <path d="M17 9l4-2v10l-4-2" />
+      </svg>
+    </span>
   );
 }
 
@@ -144,81 +154,86 @@ export function DocumentLiveMeetingsPanel({
         {bundles.map(({ meeting, decision }) => {
           const decisionStatus = decision?.status ?? 'pending';
           const liveStatus = meetingLiveStatusDisplay(meeting);
-          const showJoin = canJoin && canJoinLiveMeeting(meeting);
+          const joinAllowed = canJoin && canJoinLiveMeeting(meeting);
+          const showJoinControl = canJoin;
 
           return (
-            <li key={meeting.id} className="dd-live-meeting-card">
-              <div className="dd-live-meeting-card-top">
-                <h4 className="dd-live-meeting-name">{meeting.title?.trim() || 'Live review'}</h4>
-                <span
-                  className={`dd-live-meeting-status-pill dd-live-meeting-status-${liveStatus.statusKey}`}
-                >
-                  <span className="dd-live-meeting-status-dot" aria-hidden="true" />
-                  {liveStatus.label}
-                </span>
-              </div>
+            <li
+              key={meeting.id}
+              className={`dd-live-meeting-card${
+                liveStatus.statusKey === 'expired' ? ' dd-live-meeting-card-expired' : ''
+              }`}
+            >
+              <span
+                className={`dd-live-meeting-status-pill dd-live-meeting-status-${liveStatus.statusKey}`}
+              >
+                <span className="dd-live-meeting-status-dot" aria-hidden="true" />
+                {liveStatus.label}
+              </span>
 
-              <div className="dd-live-meeting-meta-row">
-                <span className="dd-live-meeting-meta">
-                  <CalendarIcon />
-                  {formatMeetingLiveWindow(meeting)} ({meeting.timezone}) · v{meeting.documentVersion}
-                </span>
-              </div>
+              <div className="dd-live-meeting-card-layout">
+                <MeetingCardIcon />
 
-              <div className="dd-live-meeting-meta-row">
-                <span className="dd-live-meeting-meta">
-                  <ScalesIcon />
-                  Decision: <strong>{decisionStatus}</strong>
-                </span>
-              </div>
+                <div className="dd-live-meeting-card-body">
+                  <h4 className="dd-live-meeting-name">{meeting.title?.trim() || 'Live review'}</h4>
 
-              {decision?.rejectionReason ? (
-                <p className="dd-live-meeting-reject-reason">Reason: {decision.rejectionReason}</p>
-              ) : null}
+                  {showJoinControl ? (
+                    <div className="dd-live-meeting-join-row">
+                      <button
+                        type="button"
+                        className={`dd-live-meeting-join-btn${prepareJoinId === meeting.id ? ' is-loading' : ''}${
+                          !joinAllowed ? ' is-unavailable' : ''
+                        }`}
+                        disabled={prepareJoinId === meeting.id || !joinAllowed}
+                        aria-busy={prepareJoinId === meeting.id}
+                        title={!joinAllowed ? 'This live session window has ended' : undefined}
+                        onClick={() => void handlePrepareJoin(meeting)}
+                      >
+                        {prepareJoinId === meeting.id ? (
+                          <JoinButtonSpinner />
+                        ) : (
+                          <span className="dd-live-meeting-join-icon" aria-hidden="true">
+                            <svg
+                              width="18"
+                              height="18"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            >
+                              <rect x="3" y="5" width="14" height="14" rx="2" />
+                              <path d="M17 9l4-2v10l-4-2" />
+                            </svg>
+                          </span>
+                        )}
+                        {prepareJoinId === meeting.id ? 'Opening…' : 'Join meeting'}
+                      </button>
+                    </div>
+                  ) : null}
 
-              <div className="dd-live-meeting-participants-block">
-                <div className="dd-live-meeting-participants-label">
-                  <PeopleIcon />
-                  <span>Participants</span>
+                  <div className="dd-live-meeting-meta-row">
+                    <span className="dd-live-meeting-meta">
+                      <CalendarIcon />
+                      {formatMeetingLiveWindow(meeting)} ({meeting.timezone}) · v{meeting.documentVersion}
+                    </span>
+                  </div>
+
+                  <div className="dd-live-meeting-meta-row">
+                    <span className="dd-live-meeting-meta">
+                      <ScalesIcon />
+                      Decision: <strong>{decisionStatus}</strong>
+                    </span>
+                  </div>
+
+                  {decision?.rejectionReason ? (
+                    <p className="dd-live-meeting-reject-reason">Reason: {decision.rejectionReason}</p>
+                  ) : null}
+
+                  <div className="dd-live-meeting-participants-row">
+                    <PeopleIcon />
+                    <MeetingParticipantAvatars participants={meeting.participants} />
+                  </div>
                 </div>
-                <MeetingParticipantsGrid meeting={meeting} />
-              </div>
-
-              <div className="dd-live-meeting-actions">
-                {showJoin ? (
-                  <button
-                    type="button"
-                    className={`dd-live-meeting-join-btn${prepareJoinId === meeting.id ? ' is-loading' : ''}`}
-                    disabled={prepareJoinId === meeting.id}
-                    aria-busy={prepareJoinId === meeting.id}
-                    onClick={() => void handlePrepareJoin(meeting)}
-                  >
-                    {prepareJoinId === meeting.id ? (
-                      <JoinButtonSpinner />
-                    ) : (
-                      <span className="dd-live-meeting-join-icon" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <rect x="3" y="5" width="14" height="14" rx="2" />
-                          <path d="M17 9l4-2v10l-4-2" />
-                        </svg>
-                      </span>
-                    )}
-                    {prepareJoinId === meeting.id ? 'Opening…' : 'Join meeting'}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  className="dd-live-meeting-more-btn"
-                  aria-label="More meeting options"
-                  title="More options (coming soon)"
-                  disabled
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <circle cx="5" cy="12" r="1.75" />
-                    <circle cx="12" cy="12" r="1.75" />
-                    <circle cx="19" cy="12" r="1.75" />
-                  </svg>
-                </button>
               </div>
             </li>
           );
@@ -236,16 +251,32 @@ export function DocumentLiveMeetingsPanel({
   );
 }
 
-function MeetingParticipantsGrid({ meeting }: { meeting: ApprovalMeetingRecord }) {
+const AVATAR_TONES = ['tone-a', 'tone-b', 'tone-c', 'tone-d'] as const;
+
+function MeetingParticipantAvatars({ participants }: { participants: ApprovalMeetingParticipant[] }) {
   const roles = ['author', 'reviewer', 'approver'] as const;
+  const ordered = roles
+    .map((role) => participants.find((p) => p.role === role))
+    .filter((p): p is ApprovalMeetingParticipant => Boolean(p));
+
   return (
-    <div className="dd-live-meeting-participants-grid">
-      {roles.map((role) => (
-        <div key={role} className="dd-live-meeting-participant-col">
-          <span className="dd-live-participant-role">{role}</span>
-          <span className="dd-live-participant-name">{participantForRole(meeting.participants, role)}</span>
+    <div className="dd-live-meeting-avatars">
+      {ordered.map((person, index) => (
+        <div key={person.role} className="dd-live-meeting-avatar-item">
+          <span
+            className={`dd-live-meeting-avatar ${AVATAR_TONES[index % AVATAR_TONES.length]}`}
+            aria-hidden="true"
+          >
+            {participantInitial(person.displayName)}
+          </span>
+          <span className="dd-live-meeting-avatar-name">{person.displayName}</span>
         </div>
       ))}
+      <div className="dd-live-meeting-avatar-item">
+        <span className="dd-live-meeting-avatar tone-more" aria-hidden="true">
+          +0
+        </span>
+      </div>
     </div>
   );
 }
