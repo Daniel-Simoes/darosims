@@ -70,10 +70,15 @@ export async function getAuthUserMeetingRole(
   meeting: ApprovalMeetingRecord,
 ): Promise<ApprovalMeetingParticipantRole | null> {
   const normalized = normalizeTeamEmail(userEmail) ?? userEmail.trim().toLowerCase();
-  const participant = meeting.participants.find(
-    (entry) => (normalizeTeamEmail(entry.email) ?? entry.email.toLowerCase()) === normalized,
-  );
-  return participant?.role ?? null;
+  const roles = meeting.participants
+    .filter((entry) => (normalizeTeamEmail(entry.email) ?? entry.email.toLowerCase()) === normalized)
+    .map((entry) => entry.role);
+
+  if (roles.length === 0) return null;
+  if (roles.includes('reviewer')) return 'reviewer';
+  if (roles.includes('approver')) return 'approver';
+  if (roles.includes('author')) return 'author';
+  return roles[0] ?? null;
 }
 
 export async function canAuthUserAccessApprovalMeeting(

@@ -11,16 +11,19 @@ import {
   parseDecisionBroadcast,
 } from '../documentViewerSync/decisionSync';
 import {
+  areAllWorkflowParticipantsPresent,
   buildLiveWorkflowStatusLabel,
-  getConnectedWorkflowRoles,
-  missingWorkflowRoles,
+  meetingRolesForEmail,
+  missingWorkflowParticipantEmails,
 } from '../utils/liveMeetingWorkflowUi';
+import { useAuth } from '../../authentication/context/AuthContext';
 
 export function useLiveMeetingDecisionState(meetingId: string) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
-  const role = parseLiveKitParticipantMetadata(localParticipant?.metadata).role;
+  const { user } = useAuth();
+  const livekitRole = parseLiveKitParticipantMetadata(localParticipant?.metadata).role;
 
   const [meeting, setMeeting] = useState<ApprovalMeetingRecord | null>(null);
   const [decision, setDecision] = useState<MeetingDecisionRecord | null>(null);
@@ -29,9 +32,28 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const [error, setError] = useState<string | null>(null);
   const broadcastSeq = useRef(0);
 
-  const connectedRoles = useMemo(() => getConnectedWorkflowRoles(participants), [participants]);
-  const missingRoles = useMemo(() => missingWorkflowRoles(connectedRoles), [connectedRoles]);
-  const allParticipantsPresent = missingRoles.length === 0;
+  const allParticipantsPresent = useMemo(
+    () => areAllWorkflowParticipantsPresent(meeting, participants),
+    [meeting, participants],
+  );
+  const missingParticipantEmails = useMemo(
+    () => missingWorkflowParticipantEmails(meeting, participants),
+    [meeting, participants],
+  );
+  const userMeetingRoles = useMemo(
+    () => meetingRolesForEmail(meeting, user?.email),
+    [meeting, user?.email],
+  );
+  const role =
+    userMeetingRoles.length === 1
+      ? userMeetingRoles[0]
+      : userMeetingRoles.includes('approver')
+        ? 'approver'
+        : userMeetingRoles.includes('reviewer')
+          ? 'reviewer'
+          : userMeetingRoles.includes('author')
+            ? 'author'
+            : livekitRole;
 
   const refresh = useCallback(async () => {
     const bundle = await approvalMeetingsApi.getMeeting(meetingId);
@@ -213,25 +235,32 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const statusLabel = buildLiveWorkflowStatusLabel({
     loading,
     decision,
+    meeting,
     allPresent: allParticipantsPresent,
-    missing: missingRoles,
+    missingEmails: missingParticipantEmails,
   });
 
+  const canActAsReviewer =
+    userMeetingRoles.includes('reviewer') || livekitRole === 'reviewer';
+  const canActAsApprover =
+    userMeetingRoles.includes('approver') || livekitRole === 'approver';
+  const canActAsAuthor = userMeetingRoles.includes('author') || livekitRole === 'author';
+
   const canApproveReview =
-    showWorkflowActions && role === 'reviewer' && decision?.status === 'pending';
+    showWorkflowActions && canActAsReviewer && decision?.status === 'pending';
   const canRejectReview = canApproveReview;
 
   const canApproveDocument =
-    showWorkflowActions && role === 'approver' && decision?.status === 'reviewed';
+    showWorkflowActions && canActAsApprover && decision?.status === 'reviewed';
   const canRejectDocument = canApproveDocument;
 
   const showAuthorDocument =
     showWorkflowActions &&
-    role === 'author' &&
+    canActAsAuthor &&
     (decision?.status === 'pending' || decision?.status === 'reviewed');
 
   const canFinishCycle =
-    allParticipantsPresent && role === 'author' && decision?.status === 'approved';
+    allParticipantsPresent && canActAsAuthor && decision?.status === 'approved';
 
   return {
     meeting,
@@ -242,7 +271,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     statusLabel,
     role,
     allParticipantsPresent,
-    missingRoles,
+    missingRoles: missingParticipantEmails,
     canApproveReview,
     canRejectReview,
     canApproveDocument,
