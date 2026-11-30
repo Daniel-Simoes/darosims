@@ -11,6 +11,8 @@ interface ConfirmDialogProps {
   onCancel: () => void;
   /** When true, only the primary button is shown (e.g. informational “Back”). */
   singleAction?: boolean;
+  /** Extra class on the overlay (e.g. higher z-index above Daros Live). */
+  overlayClassName?: string;
 }
 
 export function ConfirmDialog({
@@ -22,11 +24,14 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   singleAction = false,
+  overlayClassName,
 }: ConfirmDialogProps) {
   if (!open) return null;
 
+  const overlayClass = ['confirm-dialog-overlay', overlayClassName].filter(Boolean).join(' ');
+
   return createPortal(
-    <div className="confirm-dialog-overlay" onClick={onCancel}>
+    <div className={overlayClass} onClick={onCancel}>
       <div
         className="confirm-dialog"
         role="dialog"

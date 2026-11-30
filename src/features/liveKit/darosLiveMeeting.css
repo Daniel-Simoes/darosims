@@ -731,12 +731,18 @@
 .dl-reject-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1500;
+  z-index: 1600;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   background: rgba(15, 23, 42, 0.45);
+}
+
+.dl-reject-overlay-top {
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: min(12vh, 88px);
 }
 
 .dl-reject-dialog {

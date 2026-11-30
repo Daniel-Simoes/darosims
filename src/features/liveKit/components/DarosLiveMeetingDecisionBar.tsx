@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ConfirmDialog } from '../../../components/dialogs/ConfirmDialog';
 
 interface DarosLiveMeetingDecisionBarProps {
@@ -141,6 +142,7 @@ export function DarosLiveMeetingDecisionBar({
         message="Approve this document and complete the live approval cycle?"
         confirmLabel={actionBusy ? 'Approving…' : 'Approve document'}
         cancelLabel="Cancel"
+        overlayClassName="confirm-dialog-overlay-elevated"
         onConfirm={() => {
           setConfirmApproveOpen(false);
           void onApproveDocument();
@@ -154,6 +156,7 @@ export function DarosLiveMeetingDecisionBar({
         message="Close this live session and return the document to the standard workflow as active."
         confirmLabel={actionBusy ? 'Finishing…' : 'Finish cycle'}
         cancelLabel="Cancel"
+        overlayClassName="confirm-dialog-overlay-elevated"
         onConfirm={() => {
           setConfirmFinishOpen(false);
           void onFinishCycle();
@@ -223,8 +226,8 @@ function RejectReasonDialog({
   onConfirm: (reason: string) => void;
   confirmLabel: string;
 }) {
-  return (
-    <div className="dl-reject-overlay" role="dialog" aria-modal="true" aria-label={title}>
+  return createPortal(
+    <div className="dl-reject-overlay dl-reject-overlay-top" role="dialog" aria-modal="true" aria-label={title}>
       <div className="dl-reject-dialog">
         <h3 className="dl-reject-title">{title}</h3>
         <p className="dl-reject-hint">{hint}</p>
@@ -252,6 +255,7 @@ function RejectReasonDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -65,7 +65,10 @@ export function useLiveMeetingDocumentSession(
     enabled: syncEnabled,
   });
 
-  const docBlocked = versionMismatch || fingerprintMismatch;
+  const docBlocked = Boolean(versionMismatch);
+  const fileMetadataWarning = Boolean(
+    !versionMismatch && fingerprintMismatch && fingerprintChecked,
+  );
 
   return {
     format,
@@ -75,6 +78,7 @@ export function useLiveMeetingDocumentSession(
     pageIndex,
     setPageIndex,
     docBlocked,
+    fileMetadataWarning,
     versionMismatch,
     fingerprintMismatch,
     fingerprintChecked,

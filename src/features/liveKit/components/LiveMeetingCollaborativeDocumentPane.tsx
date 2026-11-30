@@ -31,9 +31,8 @@ export function LiveMeetingCollaborativeDocumentPane({
     pageIndex,
     setPageIndex,
     docBlocked,
+    fileMetadataWarning,
     versionMismatch,
-    fingerprintMismatch,
-    fingerprintChecked,
   } = documentSession;
 
   const [pdfPageCount, setPdfPageCount] = useState(0);
@@ -70,9 +69,9 @@ export function LiveMeetingCollaborativeDocumentPane({
                 Document version has changed since this meeting was scheduled.
               </span>
             ) : null}
-            {!versionMismatch && fingerprintMismatch && fingerprintChecked ? (
+            {fileMetadataWarning ? (
               <span className="dl-document-version-warn" role="status">
-                Document file or metadata was modified after this meeting was scheduled.
+                Document metadata changed after scheduling — viewing continues with the current file.
               </span>
             ) : null}
           </div>

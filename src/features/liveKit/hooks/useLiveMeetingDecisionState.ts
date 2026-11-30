@@ -276,10 +276,13 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const canApproveDocument = meetingLive && canActAsApprover && decision?.status === 'reviewed';
   const canRejectDocument = canApproveDocument;
 
+  const inLiveWorkflowStep =
+    decision?.status === 'pending' || decision?.status === 'reviewed' || decision?.status === 'approved';
+
   const showAuthorDocument =
-    showWorkflowActions &&
-    canActAsAuthor &&
-    (decision?.status === 'pending' || decision?.status === 'reviewed');
+    meetingLive &&
+    inLiveWorkflowStep &&
+    (canActAsAuthor || canActAsReviewer || canActAsApprover);
 
   const canFinishCycle =
     meetingLive && canActAsAuthor && decision?.status === 'approved';

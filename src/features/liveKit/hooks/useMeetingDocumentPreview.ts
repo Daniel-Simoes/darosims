@@ -9,10 +9,12 @@ export function useMeetingDocumentPreview(documentId: string | undefined) {
   const [error, setError] = useState<string | null>(null);
   const fileUrlRef = useRef<string | null>(null);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (options?: { silent?: boolean }) => {
     if (!documentId?.trim()) return;
 
-    setLoading(true);
+    if (!options?.silent) {
+      setLoading(true);
+    }
     setError(null);
 
     try {
@@ -37,7 +39,9 @@ export function useMeetingDocumentPreview(documentId: string | undefined) {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load document');
     } finally {
-      setLoading(false);
+      if (!options?.silent) {
+        setLoading(false);
+      }
     }
   }, [documentId]);
 

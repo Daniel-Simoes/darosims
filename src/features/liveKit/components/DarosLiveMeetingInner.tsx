@@ -40,7 +40,7 @@ export function DarosLiveMeetingInner({ meeting, onLeave }: DarosLiveMeetingInne
 
   useEffect(() => {
     if (!decisionState.decision?.status) return;
-    void reload();
+    void reload({ silent: true });
   }, [decisionState.decision?.status, reload]);
   const documentSession = useLiveMeetingDocumentSession(meeting, docRecord, fileUrl);
   const isHost = Boolean(

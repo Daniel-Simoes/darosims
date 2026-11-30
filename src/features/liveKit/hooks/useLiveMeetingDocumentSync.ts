@@ -13,7 +13,7 @@ import {
 export type DocumentSyncMode = 'control' | 'follow';
 
 function canRoleControlDocument(role: ApprovalMeetingParticipantRole | undefined): boolean {
-  return role === 'author' || role === 'reviewer';
+  return role === 'author' || role === 'reviewer' || role === 'approver';
 }
 
 export function useLiveMeetingDocumentSync(options: {
