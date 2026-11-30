@@ -78,6 +78,7 @@ export interface DocumentRecord {
   lastSubmittedBy?: string;
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
+  approvedViaLiveMeeting?: boolean;
 }
 
 export interface CreateDocumentInput {
@@ -110,6 +111,7 @@ export interface CreateDocumentInput {
   status?: DocumentStatus;
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
+  approvedViaLiveMeeting?: boolean;
 }
 
 export interface UpdateDocumentInput {
@@ -155,4 +157,5 @@ export interface UpdateDocumentInput {
   lastSubmittedBy?: string;
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
+  approvedViaLiveMeeting?: boolean;
 }

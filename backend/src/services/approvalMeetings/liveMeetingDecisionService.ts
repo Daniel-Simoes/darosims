@@ -245,8 +245,6 @@ export async function recordLiveMeetingApprove(
     approvedBy: approverEmail,
   }));
 
-  const completedMeeting = await completeMeetingAfterTerminalDecision(meeting);
-
   await createDocumentEvent({
     documentId: approved.id,
     type: 'approved',
@@ -255,6 +253,7 @@ export async function recordLiveMeetingApprove(
     metadata: liveMeetingAuditMetadata(meeting, {
       version: String(approved.version),
       meetingDecisionId: closedDecision.id,
+      approvalChannel: 'live_meeting',
     }),
   });
 
@@ -271,18 +270,6 @@ export async function recordLiveMeetingApprove(
     });
   }
 
-  await createDocumentEvent({
-    documentId: approved.id,
-    type: 'approval_meeting_ended',
-    actorEmail: auth.email,
-    actorName: auth.name,
-    metadata: {
-      approvalMeetingId: completedMeeting.id,
-      meetingDecisionId: closedDecision.id,
-      action: 'approved',
-    },
-  });
-
   const selfService = await isSelfServiceDocumentWorkflow(approved);
   if (approved.createdBy && !selfService && shouldNotifyUser(approved.createdBy, auth.email)) {
     await createNotification({
@@ -296,9 +283,16 @@ export async function recordLiveMeetingApprove(
     });
   }
 
-  await updateDocument(approved.id, { approvalWorkflow: 'standard', activeApprovalMeetingId: undefined });
+  const persisted = await updateDocument(approved.id, {
+    approvalWorkflow: 'standard',
+    approvedViaLiveMeeting: true,
+  });
 
-  return { meeting: completedMeeting, decision: closedDecision, document: approved };
+  return {
+    meeting,
+    decision: closedDecision,
+    document: persisted ?? { ...approved, approvedViaLiveMeeting: true },
+  };
 }
 
 export async function recordLiveMeetingReject(

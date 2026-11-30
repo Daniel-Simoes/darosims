@@ -158,14 +158,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
       setDecision(result.decision);
       notifyDocumentUpdated(result.document?.id ?? result.meeting.documentId);
       publishDecisionBroadcast(result.decision.status);
-
-      const bundle = await refresh();
-      if (bundle.meeting.status === 'in_progress') {
-        const ended = await approvalMeetingsApi.endMeeting(meetingId);
-        setMeeting(ended.meeting);
-      } else {
-        setMeeting(bundle.meeting);
-      }
+      await refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Approval failed');
       throw err;

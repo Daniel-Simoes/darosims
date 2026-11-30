@@ -760,7 +760,12 @@ export function DocumentDetailView({
   const showWorkflowStepper =
     !isEditing &&
     (isCreator || (openRevision && isRevisionStarter)) &&
-    (pendingReview || pendingFinalApproval || document.status === 'Active');
+    (pendingReview || pendingFinalApproval);
+
+  const approvedByDisplay =
+    document.status === 'Active' && document.approvedViaLiveMeeting
+      ? `${document.approvedBy?.trim() || '—'} (Approved via Live Approval Meeting)`
+      : document.approvedBy || '—';
 
   return (
     <div className="dd-page">
@@ -917,7 +922,7 @@ export function DocumentDetailView({
 
       {showWorkflowStepper ? <DocumentWorkflowStepper document={document} /> : null}
 
-      {document.documentOrigin !== 'External' ? (
+      {document.documentOrigin !== 'External' && document.status !== 'Active' ? (
         <DocumentLiveMeetingsPanel documentId={documentId} canJoin />
       ) : null}
 
@@ -1016,7 +1021,7 @@ export function DocumentDetailView({
                   }
                 />
                 <InfoRow label="Reviewed By" value={reviewedByLabel} />
-                <InfoRow label="Approved By" value={document.approvedBy} />
+                <InfoRow label="Approved By" value={approvedByDisplay} />
                 <InfoRow label="Department" value={document.department} />
                 <InfoRow label="Effective Date" value={document.effectiveDate} />
                 <InfoRow label="Review Frequency" value={document.reviewFrequency} />

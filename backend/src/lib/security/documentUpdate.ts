@@ -32,6 +32,7 @@ const CLIENT_EDIT_KEYS = [
   'rejectionReason',
   'approvalWorkflow',
   'activeApprovalMeetingId',
+  'approvedViaLiveMeeting',
 ] as const;
 
 export function buildClientDocumentUpdate(

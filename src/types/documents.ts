@@ -73,6 +73,8 @@ export interface DocumentRecord {
   lastSubmittedBy?: string;
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
+  /** Set when final approval happened inside a Daros Live session. */
+  approvedViaLiveMeeting?: boolean;
 }
 
 export interface CreateDocumentPayload {

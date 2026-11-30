@@ -11,19 +11,6 @@ type WorkflowStep = {
 };
 
 export function buildDocumentWorkflowSteps(document: DocumentRecord): WorkflowStep[] | null {
-  if (document.status === 'Active') {
-    return [
-      { key: 'created', title: 'Created', state: 'complete' },
-      { key: 'reviewed', title: 'Reviewed', state: 'complete' },
-      {
-        key: 'approved',
-        title: 'Approved',
-        caption: 'Active in Document Control',
-        state: 'complete',
-      },
-    ];
-  }
-
   const submitted = Boolean(document.submittedAt);
   const reviewed = Boolean(document.reviewedAt);
   const pendingReview = isPendingDocumentReview(document);
