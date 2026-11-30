@@ -8,6 +8,10 @@ export {
 } from '@/services/approvalMeetings/approvalMeetingAuthorization';
 export { buildDocumentContentFingerprint } from '@/lib/approvalMeetings/documentContentFingerprint';
 export {
+  assertMeetingJoinAllowed,
+  isMeetingJoinWindowExpired,
+} from '@/lib/approvalMeetings/meetingJoinWindow';
+export {
   recordLiveMeetingApprove,
   recordLiveMeetingReject,
   recordLiveMeetingReview,

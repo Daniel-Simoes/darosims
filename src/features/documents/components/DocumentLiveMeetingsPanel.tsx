@@ -6,6 +6,11 @@ import type {
   MeetingDecisionRecord,
 } from '../../../types/approvalMeetings';
 import { LiveMeetingJoinDialog } from '../../liveKit/components/LiveMeetingJoinDialog';
+import {
+  canJoinLiveMeeting,
+  formatMeetingLiveWindow,
+  meetingLiveStatusDisplay,
+} from '../../../lib/approvalMeetings/meetingJoinWindow';
 import './DocumentLiveMeetingsPanel.css';
 
 type MeetingBundle = {
@@ -34,41 +39,11 @@ function JoinButtonSpinner() {
   );
 }
 
-function formatWhen(meeting: ApprovalMeetingRecord): string {
-  try {
-    const formatted = new Date(meeting.scheduledStartsAt).toLocaleString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: meeting.timezone,
-    });
-    return formatted;
-  } catch {
-    return meeting.scheduledStartsAt;
-  }
-}
-
 function participantForRole(
   participants: ApprovalMeetingParticipant[],
   role: ApprovalMeetingParticipant['role'],
 ): string {
   return participants.find((p) => p.role === role)?.displayName ?? '—';
-}
-
-function statusLabel(status: ApprovalMeetingRecord['status']): string {
-  switch (status) {
-    case 'in_progress':
-      return 'IN PROGRESS';
-    case 'scheduled':
-      return 'SCHEDULED';
-    case 'completed':
-      return 'COMPLETED';
-    case 'cancelled':
-      return 'CANCELLED';
-  }
 }
 
 function LiveMeetingsSectionHeader() {
@@ -106,6 +81,10 @@ export function DocumentLiveMeetingsPanel({
 
   const handlePrepareJoin = async (meeting: ApprovalMeetingRecord) => {
     setPrepareError(null);
+    if (!canJoinLiveMeeting(meeting)) {
+      setPrepareError('The scheduled live session window has ended.');
+      return;
+    }
     setPrepareJoinId(meeting.id);
     try {
       const bundle = await approvalMeetingsApi.getMeeting(meeting.id);
@@ -164,25 +143,25 @@ export function DocumentLiveMeetingsPanel({
       <ul className="dd-live-meetings-list">
         {bundles.map(({ meeting, decision }) => {
           const decisionStatus = decision?.status ?? 'pending';
-          const showJoin =
-            canJoin && (meeting.status === 'scheduled' || meeting.status === 'in_progress');
+          const liveStatus = meetingLiveStatusDisplay(meeting);
+          const showJoin = canJoin && canJoinLiveMeeting(meeting);
 
           return (
             <li key={meeting.id} className="dd-live-meeting-card">
               <div className="dd-live-meeting-card-top">
                 <h4 className="dd-live-meeting-name">{meeting.title?.trim() || 'Live review'}</h4>
                 <span
-                  className={`dd-live-meeting-status-pill dd-live-meeting-status-${meeting.status}`}
+                  className={`dd-live-meeting-status-pill dd-live-meeting-status-${liveStatus.statusKey}`}
                 >
                   <span className="dd-live-meeting-status-dot" aria-hidden="true" />
-                  {statusLabel(meeting.status)}
+                  {liveStatus.label}
                 </span>
               </div>
 
               <div className="dd-live-meeting-meta-row">
                 <span className="dd-live-meeting-meta">
                   <CalendarIcon />
-                  {formatWhen(meeting)} ({meeting.timezone}) · v{meeting.documentVersion}
+                  {formatMeetingLiveWindow(meeting)} ({meeting.timezone}) · v{meeting.documentVersion}
                 </span>
               </div>
 

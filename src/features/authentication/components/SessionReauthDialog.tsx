@@ -53,7 +53,7 @@ export function SessionReauthDialog({ open, defaultEmail, onLogin }: SessionReau
         Session timed out
       </h2>
       <p id="session-reauth-desc" className="session-reauth-message">
-        Because there was no activity for 20 minutes, you need to sign in again to continue using the
+        Your session was locked because there was no activity for 20 minutes. Sign in again to continue
         dashboard.
       </p>
 

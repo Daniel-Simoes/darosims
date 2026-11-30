@@ -6,7 +6,7 @@ import {
   issueLiveKitParticipantToken,
   resolveMeetingLiveKitRoomName,
 } from '@/lib/livekit';
-import { getAuthUserMeetingRole } from '@/lib/approvalMeetings';
+import { assertMeetingJoinAllowed, getAuthUserMeetingRole } from '@/lib/approvalMeetings';
 import { getDocumentById } from '@/lib/documents';
 import { canAuthUserViewDocument } from '@/lib/documentVisibility';
 import { requirePermission } from '@/lib/security/authz';
@@ -53,8 +53,11 @@ export async function POST(
       return jsonResponse({ error: 'You are not allowed to join this meeting' }, 403);
     }
 
-    if (meeting.status === 'completed' || meeting.status === 'cancelled') {
-      return jsonResponse({ error: `Meeting is ${meeting.status}` }, 400);
+    try {
+      assertMeetingJoinAllowed(meeting);
+    } catch (joinErr) {
+      const message = joinErr instanceof Error ? joinErr.message : 'Cannot join this meeting';
+      return jsonResponse({ error: message }, 400);
     }
 
     const role = await getAuthUserMeetingRole(auth.email, meeting);

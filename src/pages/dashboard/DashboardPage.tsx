@@ -38,6 +38,7 @@ import { FirstLoginLegalDialog } from '../../features/authentication/components/
 import { DashboardLegalView } from '../../features/dashboard/components/DashboardLegalView';
 import { api } from '../../lib/api';
 import { useDashboardInactivity } from '../../features/authentication/hooks/useDashboardInactivity';
+import { useDashboardNavFromUrl } from '../../features/dashboard/hooks/useDashboardNavFromUrl';
 import { TeamUsersProvider } from '../../context/TeamUsersContext';
 import { ProfileSettingsView } from '../../features/users/components/ProfileSettingsView';
 import { DocumentChatsView } from '../../features/chat/components/DocumentChatsView';
@@ -125,7 +126,7 @@ export function DashboardPage() {
   );
 
   useDashboardInactivity(!isSessionLocked, lockSession);
-  const [activeNav, setActiveNav] = useState('dashboard');
+  const { activeNav, setActiveNav } = useDashboardNavFromUrl();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [documentDetailEdit, setDocumentDetailEdit] = useState(false);

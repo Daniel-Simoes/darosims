@@ -23,6 +23,10 @@ import type {
   RescheduleApprovalMeetingInput,
 } from '@/types';
 import {
+  assertMeetingJoinAllowed,
+  isMeetingPastLiveWindow,
+} from '@/lib/approvalMeetings/meetingJoinWindow';
+import {
   assertUserIsDocumentApprover,
   assertUserIsDocumentReviewer,
   buildMeetingParticipants,
@@ -187,14 +191,41 @@ export async function createApprovalMeeting(
   return { meeting, decision, created: true };
 }
 
+async function closeExpiredMeetingIfNeeded(
+  meeting: ApprovalMeetingRecord,
+): Promise<ApprovalMeetingRecord> {
+  if (!isMeetingPastLiveWindow(meeting)) {
+    return meeting;
+  }
+  if (meeting.status !== 'scheduled' && meeting.status !== 'in_progress') {
+    return meeting;
+  }
+
+  const now = new Date().toISOString();
+  const updated: ApprovalMeetingRecord = {
+    ...meeting,
+    status: 'completed',
+    endedAt: meeting.endedAt ?? now,
+  };
+  await saveApprovalMeetingRecord(updated);
+
+  const document = await getDocumentById(meeting.documentId);
+  if (document?.activeApprovalMeetingId === meeting.id) {
+    await updateDocument(meeting.documentId, { activeApprovalMeetingId: undefined });
+  }
+
+  return updated;
+}
+
 export async function getApprovalMeetingBundle(meetingId: string): Promise<{
   meeting: ApprovalMeetingRecord;
   decision: MeetingDecisionRecord | null;
 }> {
-  const meeting = await findApprovalMeetingById(meetingId);
-  if (!meeting) {
+  const raw = await findApprovalMeetingById(meetingId);
+  if (!raw) {
     throw new Error('Meeting not found');
   }
+  const meeting = await closeExpiredMeetingIfNeeded(raw);
   const decision = await findMeetingDecisionByMeetingId(meetingId);
   return { meeting, decision };
 }
@@ -203,7 +234,8 @@ export async function listApprovalMeetingsForDocument(
   documentId: string,
 ): Promise<ApprovalMeetingRecord[]> {
   const meetings = await findApprovalMeetingsByDocumentId(documentId);
-  return meetings.sort(
+  const reconciled = await Promise.all(meetings.map((m) => closeExpiredMeetingIfNeeded(m)));
+  return reconciled.sort(
     (a, b) => new Date(b.scheduledStartsAt).getTime() - new Date(a.scheduledStartsAt).getTime(),
   );
 }
@@ -227,6 +259,7 @@ export async function startApprovalMeeting(
   }
 
   await requireMeetingAccess(auth.email, meeting);
+  assertMeetingJoinAllowed(meeting);
 
   const document = await loadDocumentForMeeting(meeting.documentId);
   assertMeetingDocumentVersion(document, meeting.documentVersion);

@@ -34,6 +34,7 @@ import {
   type ApprovalWorkflowMode,
 } from '../../liveCycle';
 import { approvalMeetingsApi } from '../../../lib/api/approvalMeetings';
+import { DEFAULT_MEETING_JOIN_WINDOW_MS } from '../../../lib/approvalMeetings/meetingJoinWindow';
 import { browserTimezone, combineLocalDateAndTime } from '../../../lib/liveMeeting/schedule';
 import './NewDocumentView.css';
 
@@ -529,12 +530,16 @@ export function NewDocumentView({
           const savedLabel = savedDocument.code || savedDocument.title;
           const liveTitle = meetingTitle.trim() || activeForm.title.trim();
           const scheduledStartsAt = combineLocalDateAndTime(meetingDate, meetingTime);
+          const scheduledEndsAt = new Date(
+            new Date(scheduledStartsAt).getTime() + DEFAULT_MEETING_JOIN_WINDOW_MS,
+          ).toISOString();
           if (!liveSubmissionKeyRef.current) {
             liveSubmissionKeyRef.current = crypto.randomUUID();
           }
           await approvalMeetingsApi.createMeeting({
             documentId: savedDocument.id,
             scheduledStartsAt,
+            scheduledEndsAt,
             timezone: browserTimezone(),
             title: liveTitle,
             description: meetingDescription.trim() || undefined,

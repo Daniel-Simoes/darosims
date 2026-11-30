@@ -15,6 +15,7 @@ import {
   setCachedData,
 } from '../../../lib/data/clientDataCache';
 import { ensureMinSkeletonDuration } from '../../../lib/ui/skeletonLoading';
+import { clearTabAuthenticated, isTabAuthenticated, markTabAuthenticated } from '../../../lib/auth/tabSession';
 
 const AUTH_USER_CACHE_KEY = 'auth:user';
 
@@ -45,13 +46,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     api
       .me()
-      .then(({ user: currentUser }) => {
+      .then(async ({ user: currentUser }) => {
+        if (!isTabAuthenticated()) {
+          await api.logout().catch(() => undefined);
+          setStoredToken(null);
+          invalidateCachedData(AUTH_USER_CACHE_KEY);
+          setUser(null);
+          return;
+        }
         setCachedData(AUTH_USER_CACHE_KEY, currentUser);
         setUser(currentUser);
       })
       .catch(() => {
         setStoredToken(null);
         invalidateCachedData(AUTH_USER_CACHE_KEY);
+        clearTabAuthenticated();
         setUser(null);
       })
       .finally(async () => {
@@ -73,6 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     const { token, user: loggedInUser } = await api.login(email, password);
     setStoredToken(token ?? null);
+    markTabAuthenticated();
     setCachedData(AUTH_USER_CACHE_KEY, loggedInUser);
     setUser(loggedInUser);
     setIsSessionLocked(false);
@@ -86,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     void api.logout().catch(() => undefined);
     setStoredToken(null);
+    clearTabAuthenticated();
     clearClientDataCache();
     setUser(null);
     setIsSessionLocked(false);

@@ -1,26 +1,14 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { approvalMeetingsApi } from '../../../lib/api/approvalMeetings';
+import {
+  canJoinLiveMeeting,
+  formatMeetingLiveWindow,
+} from '../../../lib/approvalMeetings/meetingJoinWindow';
 import type { ApprovalMeetingRecord } from '../../../types/approvalMeetings';
 import { useLiveKitMeetingSession } from '../hooks/useLiveKitMeetingSession';
 import { DarosLiveMeetingViewport } from './DarosLiveMeetingViewport';
 import './LiveMeetingJoinDialog.css';
-
-function formatWhen(meeting: ApprovalMeetingRecord): string {
-  try {
-    return new Date(meeting.scheduledStartsAt).toLocaleString('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-      timeZone: meeting.timezone,
-    });
-  } catch {
-    return meeting.scheduledStartsAt;
-  }
-}
 
 function DialogButtonSpinner() {
   return (
@@ -118,6 +106,7 @@ export function LiveMeetingJoinDialog({ meetingId, onClose, initialMeeting }: Li
   };
 
   const isConnecting = phase === 'connecting' || phase === 'reconnecting';
+  const joinAllowed = meetingMeta ? canJoinLiveMeeting(meetingMeta) : false;
 
   if (phase === 'connected' && credentials && meeting) {
     return (
@@ -163,15 +152,20 @@ export function LiveMeetingJoinDialog({ meetingId, onClose, initialMeeting }: Li
           <>
             <p className="dl-join-dialog-meeting-name">{meetingMeta.title?.trim() || 'Live review'}</p>
             <p className="dl-join-dialog-schedule">
-              <span className="dl-join-dialog-schedule-label">Scheduled</span>
-              {formatWhen(meetingMeta)}
+              <span className="dl-join-dialog-schedule-label">Live window</span>
+              {formatMeetingLiveWindow(meetingMeta)}
               <span className="dl-join-dialog-timezone">({meetingMeta.timezone})</span>
             </p>
+            {!joinAllowed ? (
+              <p className="dl-join-dialog-error" role="alert">
+                This live session has ended. You can no longer join.
+              </p>
+            ) : null}
             <div className="dl-join-dialog-actions">
               <button
                 type="button"
                 className="dl-join-dialog-btn dl-join-dialog-btn-primary"
-                disabled={isConnecting}
+                disabled={isConnecting || !joinAllowed}
                 onClick={handleJoin}
               >
                 {isConnecting ? (

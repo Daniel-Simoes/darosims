@@ -2,23 +2,17 @@ import { env } from '@/config/env';
 
 export const SESSION_COOKIE_NAME = 'daros_session';
 
-const MAX_AGE_SEC = 60 * 60 * 24;
-
+/** Browser session cookie (no Max-Age) — cleared when the user closes the browser. */
 export function sessionCookieOptions(): string {
   const secure = env.nodeEnv === 'production';
-  const parts = [
-    `${SESSION_COOKIE_NAME}=`,
-    'Path=/',
-    'HttpOnly',
-    'SameSite=Lax',
-    `Max-Age=${MAX_AGE_SEC}`,
-  ];
+  const parts = [`${SESSION_COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax'];
   if (secure) parts.push('Secure');
   return parts.join('; ');
 }
 
 export function sessionCookieHeader(token: string): string {
-  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_SEC}${env.nodeEnv === 'production' ? '; Secure' : ''}`;
+  const secure = env.nodeEnv === 'production' ? '; Secure' : '';
+  return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secure}`;
 }
 
 export function clearSessionCookieHeader(): string {

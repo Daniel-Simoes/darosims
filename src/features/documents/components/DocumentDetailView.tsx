@@ -89,10 +89,10 @@ function EditField({
   wide?: boolean;
 }) {
   return (
-    <label className={`dd-edit-field ${wide ? 'wide' : ''}`}>
+    <div className={`dd-edit-field ${wide ? 'wide' : ''}`}>
       <span className="dd-edit-label">{label}</span>
       {children}
-    </label>
+    </div>
   );
 }
 
@@ -176,6 +176,7 @@ export function DocumentDetailView({
   const [isUploadingRevisionFile, setIsUploadingRevisionFile] = useState(false);
   const actionBusy = isSaving || isDeleting || isArchiving || isUploadingRevisionFile;
   const ownerFieldRef = useRef<HTMLDivElement>(null);
+  const revisionFileInputRef = useRef<HTMLInputElement>(null);
   const [registerCodes, setRegisterCodes] = useState<string[]>([]);
   const ownerNames = teamUsers.map((entry) => entry.name);
 
@@ -1130,19 +1131,27 @@ export function DocumentDetailView({
                         <p className="dd-revision-file-current">
                           Current: {document.fileName || 'No file attached'}
                         </p>
-                        <label className="dd-btn dd-btn-outline dd-revision-file-btn">
+                        <button
+                          type="button"
+                          className="dd-btn dd-btn-outline dd-revision-file-btn"
+                          disabled={isUploadingRevisionFile || isSaving}
+                          onClick={() => revisionFileInputRef.current?.click()}
+                        >
                           {isUploadingRevisionFile ? 'Uploading...' : 'Upload new document'}
-                          <input
-                            type="file"
-                            hidden
-                            accept={DOCUMENT_UPLOAD_ACCEPT}
-                            disabled={isUploadingRevisionFile || isSaving}
-                            onChange={(e) => {
-                              void handleRevisionFileSelect(e.target.files?.[0]);
-                              e.target.value = '';
-                            }}
-                          />
-                        </label>
+                        </button>
+                        <input
+                          ref={revisionFileInputRef}
+                          type="file"
+                          hidden
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          accept={DOCUMENT_UPLOAD_ACCEPT}
+                          disabled={isUploadingRevisionFile || isSaving}
+                          onChange={(e) => {
+                            void handleRevisionFileSelect(e.target.files?.[0]);
+                            e.target.value = '';
+                          }}
+                        />
                         {revisionFileError ? (
                           <p className="dd-revision-file-error">{revisionFileError}</p>
                         ) : null}
