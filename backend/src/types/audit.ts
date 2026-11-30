@@ -30,6 +30,8 @@ export interface DocumentEventMetadata {
   meetingDecisionId?: string;
   meetingScheduledAt?: string;
   meetingTimezone?: string;
+  approvalChannel?: string;
+  partial?: string;
 }
 
 export interface DocumentEventRecord {
