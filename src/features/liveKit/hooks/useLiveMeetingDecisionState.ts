@@ -263,10 +263,13 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     userMeetingRoles.includes('reviewer') ||
     livekitRole === 'reviewer' ||
     Boolean(userEmail && decisionReviewerEmail && userEmail === decisionReviewerEmail);
+  const isAssignedMeetingApprover = Boolean(
+    userEmail && decisionApproverEmail && userEmail === decisionApproverEmail,
+  );
   const canActAsApprover =
     userMeetingRoles.includes('approver') ||
     livekitRole === 'approver' ||
-    Boolean(userEmail && decisionApproverEmail && userEmail === decisionApproverEmail);
+    isAssignedMeetingApprover;
   const canActAsAuthor = userMeetingRoles.includes('author') || livekitRole === 'author';
 
   const canApproveReview =
@@ -282,7 +285,8 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const showAuthorDocument =
     meetingLive &&
     inLiveWorkflowStep &&
-    (canActAsAuthor || canActAsReviewer || canActAsApprover);
+    decision?.status !== 'reviewed' &&
+    (canActAsAuthor || canActAsReviewer);
 
   const canFinishCycle =
     meetingLive && canActAsAuthor && decision?.status === 'approved';

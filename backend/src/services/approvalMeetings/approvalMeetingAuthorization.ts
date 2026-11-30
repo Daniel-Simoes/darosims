@@ -14,6 +14,7 @@ import type {
   ApprovalMeetingParticipantRole,
   ApprovalMeetingRecord,
   DocumentRecord,
+  MeetingDecisionRecord,
 } from '@/types';
 
 export async function resolveReviewerApproverEmails(
@@ -105,4 +106,22 @@ export async function assertUserIsDocumentApprover(
   if (!(await isAuthUserDesignatedApprover(userEmail, document))) {
     throw new Error('Only the designated approver can act in this live approval meeting');
   }
+}
+
+function normalizedMeetingEmail(email: string): string {
+  return normalizeTeamEmail(email) ?? email.trim().toLowerCase();
+}
+
+/** Live meeting binding: decision approver and/or meeting participant approver. */
+export function isLiveMeetingApproverActor(
+  userEmail: string,
+  meeting: ApprovalMeetingRecord,
+  decision: Pick<MeetingDecisionRecord, 'approverEmail'>,
+): boolean {
+  const normalizedUser = normalizedMeetingEmail(userEmail);
+  if (normalizedMeetingEmail(decision.approverEmail) === normalizedUser) return true;
+  return meeting.participants.some(
+    (participant) =>
+      participant.role === 'approver' && normalizedMeetingEmail(participant.email) === normalizedUser,
+  );
 }

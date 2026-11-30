@@ -5,8 +5,13 @@ import {
   isPendingDocumentApproval,
   isPendingDocumentReview,
 } from '@/lib/documentApproval';
+import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import { isDocumentApprover } from '@/lib/users';
 import { ensureSupersededVersionArchived } from '@/services/documents/documentArchiveService';
+
+function normalizedActorEmail(email: string): string {
+  return normalizeTeamEmail(email) ?? email.trim().toLowerCase();
+}
 
 /**
  * Applies final approval using the same document state transition as PUT /api/documents/:id (status → Active).
@@ -15,6 +20,7 @@ import { ensureSupersededVersionArchived } from '@/services/documents/documentAr
 export async function finalizeDocumentApproval(
   documentId: string,
   auth: { email: string; name: string },
+  options?: { meetingApproverEmail?: string },
 ): Promise<{ document: DocumentRecord; archivedOnApprove: Awaited<ReturnType<typeof ensureSupersededVersionArchived>> }> {
   const existing = await getDocumentById(documentId);
   if (!existing) {
@@ -32,10 +38,15 @@ export async function finalizeDocumentApproval(
   if (!isPendingDocumentApproval(existing)) {
     throw new Error('Document is not awaiting final approval');
   }
-  if (!(await isDocumentApprover(auth.email))) {
+  const liveMeetingApproverOk = Boolean(
+    options?.meetingApproverEmail?.trim() &&
+      normalizedActorEmail(options.meetingApproverEmail) === normalizedActorEmail(auth.email),
+  );
+
+  if (!(await isDocumentApprover(auth.email)) && !liveMeetingApproverOk) {
     throw new Error('You are not authorized to approve documents');
   }
-  if (!(await isAuthUserDesignatedApprover(auth.email, existing))) {
+  if (!(await isAuthUserDesignatedApprover(auth.email, existing)) && !liveMeetingApproverOk) {
     throw new Error('Only the designated approver can approve this document');
   }
 

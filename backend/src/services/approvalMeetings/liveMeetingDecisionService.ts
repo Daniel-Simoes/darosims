@@ -29,9 +29,9 @@ import type {
   MeetingDecisionRecord,
 } from '@/types';
 import {
-  assertUserIsDocumentApprover,
   assertUserIsDocumentReviewer,
   canAuthUserAccessApprovalMeeting,
+  isLiveMeetingApproverActor,
 } from './approvalMeetingAuthorization';
 import { transitionMeetingStatus } from './approvalMeetingService';
 
@@ -73,9 +73,20 @@ function assertDocumentBinding(meeting: ApprovalMeetingRecord, document: Documen
   }
 }
 
+function assertDocumentVersionBinding(meeting: ApprovalMeetingRecord, document: DocumentRecord) {
+  const version = Number(document.version);
+  const safeVersion = Number.isFinite(version) ? version : 1;
+  if (safeVersion !== meeting.documentVersion) {
+    throw new Error(
+      `Document version changed (expected ${meeting.documentVersion}, current ${safeVersion})`,
+    );
+  }
+}
+
 async function loadMeetingContext(
   meetingId: string,
   auth: AuthActor,
+  options?: { skipContentFingerprint?: boolean },
 ): Promise<{ meeting: ApprovalMeetingRecord; decision: MeetingDecisionRecord; document: DocumentRecord }> {
   const meeting = await findApprovalMeetingById(meetingId);
   if (!meeting) {
@@ -96,7 +107,11 @@ async function loadMeetingContext(
   }
 
   assertMeetingActive(meeting);
-  assertDocumentBinding(meeting, document);
+  if (options?.skipContentFingerprint) {
+    assertDocumentVersionBinding(meeting, document);
+  } else {
+    assertDocumentBinding(meeting, document);
+  }
 
   return { meeting, decision, document };
 }
@@ -206,20 +221,22 @@ export async function recordLiveMeetingApprove(
   meetingId: string,
   auth: AuthActor,
 ): Promise<{ meeting: ApprovalMeetingRecord; decision: MeetingDecisionRecord; document: DocumentRecord }> {
-  const { meeting, document } = await loadMeetingContext(meetingId, auth);
-  await assertUserIsDocumentApprover(auth.email, document);
+  const { meeting, document } = await loadMeetingContext(meetingId, auth, { skipContentFingerprint: true });
 
   const decision = await findMeetingDecisionByMeetingId(meetingId);
   if (!decision || decision.status !== 'reviewed') {
     throw new Error('The reviewer must complete review before approval');
   }
 
-  const approverEmail = normalizedEmail(auth.email);
-  if (normalizedEmail(decision.approverEmail) !== approverEmail) {
+  if (!isLiveMeetingApproverActor(auth.email, meeting, decision)) {
     throw new Error('Only the assigned approver for this meeting can approve');
   }
 
-  const { document: approved, archivedOnApprove } = await finalizeDocumentApproval(document.id, auth);
+  const approverEmail = normalizedEmail(auth.email);
+
+  const { document: approved, archivedOnApprove } = await finalizeDocumentApproval(document.id, auth, {
+    meetingApproverEmail: decision.approverEmail,
+  });
 
   const closedDecision = await transitionMeetingDecisionRecord(meetingId, 'reviewed', (current) => ({
     ...current,
@@ -294,18 +311,18 @@ export async function recordLiveMeetingReject(
     throw new Error('Rejection reason is required');
   }
 
-  const { meeting, document } = await loadMeetingContext(meetingId, auth);
-  await assertUserIsDocumentApprover(auth.email, document);
+  const { meeting, document } = await loadMeetingContext(meetingId, auth, { skipContentFingerprint: true });
 
   const decision = await findMeetingDecisionByMeetingId(meetingId);
   if (!decision || decision.status !== 'reviewed') {
     throw new Error('The reviewer must complete review before rejection at approval stage');
   }
 
-  const approverEmail = normalizedEmail(auth.email);
-  if (normalizedEmail(decision.approverEmail) !== approverEmail) {
+  if (!isLiveMeetingApproverActor(auth.email, meeting, decision)) {
     throw new Error('Only the assigned approver for this meeting can reject');
   }
+
+  const approverEmail = normalizedEmail(auth.email);
 
   const rejected = await rejectDocumentForApproval(document.id, auth.name, trimmed);
 

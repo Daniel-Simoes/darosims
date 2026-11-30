@@ -47,27 +47,41 @@ export function DarosLiveMeetingDecisionBar({
   const [confirmApproveOpen, setConfirmApproveOpen] = useState(false);
   const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
 
+  const documentApprovalPhase = canApproveDocument || canRejectDocument;
+  const headerDocumentApprovalOnly =
+    variant === 'header' &&
+    documentApprovalPhase &&
+    !canApproveReview &&
+    !canRejectReview &&
+    !canFinishCycle;
+
   const hasActions =
     canApproveReview ||
     canRejectReview ||
     canApproveDocument ||
     canRejectDocument ||
-    showAuthorDocument ||
+    (!headerDocumentApprovalOnly && showAuthorDocument) ||
     canFinishCycle;
 
   return (
     <section
-      className={`dl-decision-bar${variant === 'header' ? ' dl-decision-bar-header' : ''}`}
+      className={`dl-decision-bar${
+        variant === 'header' ? ' dl-decision-bar-header' : ''
+      }${headerDocumentApprovalOnly ? ' dl-decision-bar-header-approve' : ''}`}
       aria-label="Live approval decisions"
     >
-      <div className="dl-decision-status">
-        <span className="dl-decision-status-label">Workflow</span>
-        <strong>{loading ? 'Loading…' : statusLabel}</strong>
-      </div>
+      {!headerDocumentApprovalOnly ? (
+        <div className="dl-decision-status">
+          <span className="dl-decision-status-label">Workflow</span>
+          <strong>{loading ? 'Loading…' : statusLabel}</strong>
+        </div>
+      ) : null}
 
       {hasActions ? (
-        <div className="dl-decision-actions">
-          {showAuthorDocument ? (
+        <div
+          className={`dl-decision-actions${headerDocumentApprovalOnly ? ' dl-decision-actions-approve-row' : ''}`}
+        >
+          {!headerDocumentApprovalOnly && showAuthorDocument ? (
             <button
               type="button"
               className="dl-decision-btn dl-decision-btn-outline"
@@ -104,9 +118,15 @@ export function DarosLiveMeetingDecisionBar({
               type="button"
               className="dl-decision-btn dl-decision-btn-primary"
               disabled={actionBusy}
-              onClick={() => setConfirmApproveOpen(true)}
+              onClick={() => {
+                if (headerDocumentApprovalOnly) {
+                  void onApproveDocument();
+                  return;
+                }
+                setConfirmApproveOpen(true);
+              }}
             >
-              Approve document
+              {actionBusy ? 'Saving…' : 'Approve document'}
             </button>
           ) : null}
 
