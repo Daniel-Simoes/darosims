@@ -100,6 +100,9 @@ export async function POST(request: Request) {
       externalVersion: body.externalVersion,
       owner: body.owner,
       approver: body.approver,
+      additionalApprovers: Array.isArray(body.additionalApprovers)
+        ? body.additionalApprovers.map((value: unknown) => String(value).trim()).filter(Boolean)
+        : undefined,
       approvedBy: body.approvedBy,
       department: body.department,
       effectiveDate: body.effectiveDate,

@@ -1,8 +1,10 @@
 import {
   getDesignatedApprover,
   isAuthUserDesignatedApprover,
+  resolveAllDesignatedApproverEmails,
   resolveDesignatedApproverEmail,
 } from '@/lib/documentApproval';
+import { hasApproverSigned } from '@/lib/documentApprovers';
 import {
   isAuthUserDocumentOwner,
   resolveDocumentOwnerEmail,
@@ -18,35 +20,37 @@ import type {
 } from '@/types';
 
 export async function resolveReviewerApproverEmails(
-  document: Pick<DocumentRecord, 'owner' | 'approver'>,
-): Promise<{ reviewerEmail: string; approverEmail: string }> {
+  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers'>,
+): Promise<{ reviewerEmail: string; approverEmail: string; approverEmails: string[] }> {
   const reviewerEmail = await resolveDocumentOwnerEmail(document.owner);
-  const approverEmail = await resolveDesignatedApproverEmail(document);
+  const approverEmails = await resolveAllDesignatedApproverEmails(document);
+  const approverEmail = approverEmails[0] ?? (await resolveDesignatedApproverEmail(document));
 
   if (!reviewerEmail) {
     throw new Error('Document reviewer (owner) could not be resolved');
   }
-  if (!approverEmail) {
+  if (!approverEmail || approverEmails.length === 0) {
     throw new Error('Document approver could not be resolved');
   }
 
   return {
     reviewerEmail: normalizeTeamEmail(reviewerEmail) ?? reviewerEmail,
     approverEmail: normalizeTeamEmail(approverEmail) ?? approverEmail,
+    approverEmails,
   };
 }
 
 export async function buildMeetingParticipants(
-  document: Pick<DocumentRecord, 'owner' | 'approver' | 'createdBy'>,
-  roles: { reviewerEmail: string; approverEmail: string },
+  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers' | 'createdBy'>,
+  roles: { reviewerEmail: string; approverEmail: string; approverEmails: string[] },
 ): Promise<ApprovalMeetingParticipant[]> {
   const authorEmail = normalizeTeamEmail(document.createdBy) ?? document.createdBy.trim().toLowerCase();
   const authorUser = await findUserByEmail(authorEmail);
 
   const reviewerUser = await findUserByEmail(roles.reviewerEmail);
-  const approverUser = await findUserByEmail(roles.approverEmail);
+  const labels = listDesignatedApproverLabelsFromDoc(document);
 
-  return [
+  const participants: ApprovalMeetingParticipant[] = [
     {
       role: 'author',
       email: authorEmail,
@@ -57,13 +61,33 @@ export async function buildMeetingParticipants(
       email: roles.reviewerEmail,
       displayName: reviewerUser?.name ?? document.owner?.trim() ?? roles.reviewerEmail,
     },
-    {
-      role: 'approver',
-      email: roles.approverEmail,
-      displayName:
-        approverUser?.name ?? getDesignatedApprover(document) ?? roles.approverEmail,
-    },
   ];
+
+  for (let index = 0; index < roles.approverEmails.length; index += 1) {
+    const approverEmail = roles.approverEmails[index];
+    const approverUser = await findUserByEmail(approverEmail);
+    const label = labels[index] ?? getDesignatedApprover(document);
+    participants.push({
+      role: 'approver',
+      email: approverEmail,
+      displayName: approverUser?.name ?? label ?? approverEmail,
+    });
+  }
+
+  return participants;
+}
+
+function listDesignatedApproverLabelsFromDoc(
+  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers'>,
+): string[] {
+  const primary = document.approver?.trim() || document.owner?.trim() || '';
+  const extras = (document.additionalApprovers ?? []).map((value) => value.trim()).filter(Boolean);
+  const merged: string[] = [];
+  if (primary) merged.push(primary);
+  for (const extra of extras) {
+    if (!merged.some((entry) => entry.toLowerCase() === extra.toLowerCase())) merged.push(extra);
+  }
+  return merged;
 }
 
 export async function getAuthUserMeetingRole(
@@ -116,12 +140,23 @@ function normalizedMeetingEmail(email: string): string {
 export function isLiveMeetingApproverActor(
   userEmail: string,
   meeting: ApprovalMeetingRecord,
-  decision: Pick<MeetingDecisionRecord, 'approverEmail'>,
+  decision: Pick<MeetingDecisionRecord, 'approverEmail' | 'approverEmails' | 'approvalSignoffs'>,
 ): boolean {
   const normalizedUser = normalizedMeetingEmail(userEmail);
-  if (normalizedMeetingEmail(decision.approverEmail) === normalizedUser) return true;
+  const signoffs = decision.approvalSignoffs ?? [];
+  if (hasApproverSigned(signoffs, normalizedUser)) return false;
+
+  const approverEmails =
+    decision.approverEmails?.length ?
+      decision.approverEmails.map((email) => normalizedMeetingEmail(email))
+    : [normalizedMeetingEmail(decision.approverEmail)];
+
+  if (approverEmails.includes(normalizedUser)) return true;
+
   return meeting.participants.some(
     (participant) =>
-      participant.role === 'approver' && normalizedMeetingEmail(participant.email) === normalizedUser,
+      participant.role === 'approver' &&
+      normalizedMeetingEmail(participant.email) === normalizedUser &&
+      !hasApproverSigned(signoffs, participant.email),
   );
 }

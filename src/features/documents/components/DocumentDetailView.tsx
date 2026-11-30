@@ -397,10 +397,17 @@ export function DocumentDetailView({
       const updated = await runWithMinDuration(() => saveFormChanges({ status: overrides?.status }));
       if (!updated) return;
       const isApproving = overrides?.status === 'Active';
+      const partialApproval = isApproving && updated.status === 'Draft' && updated.approvalSignoffs?.length;
       showSuccess(
-        isApproving ? 'Document approved successfully.' : 'Document updated successfully.',
+        partialApproval ?
+          'Your approval was recorded. Waiting for the other final approvers.'
+        : isApproving && updated.status === 'Active' ?
+          'Document approved successfully.'
+        : isApproving ?
+          'Approval recorded.'
+        : 'Document updated successfully.',
       );
-      if (isApproving) {
+      if (isApproving && updated.status === 'Active') {
         invalidateCachedData('register:list');
         invalidateCachedData('archives:list');
         onApproved?.();
@@ -1010,6 +1017,12 @@ export function DocumentDetailView({
                   label="Final Approver"
                   value={getDesignatedApprover(document) || document.owner}
                 />
+                {pendingFinalApproval && (document.approvalSignoffs?.length ?? 0) > 0 ? (
+                  <InfoRow
+                    label="Approvals recorded"
+                    value={document.approvalSignoffs?.map((item) => item.name || item.email).join('; ')}
+                  />
+                ) : null}
                 <InfoRow
                   label="Workflow Status"
                   value={

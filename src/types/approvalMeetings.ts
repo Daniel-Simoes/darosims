@@ -43,6 +43,8 @@ export interface MeetingDecisionRecord {
   status: MeetingDecisionStatus;
   reviewerEmail: string;
   approverEmail: string;
+  approverEmails?: string[];
+  approvalSignoffs?: Array<{ email: string; name: string; at: string }>;
   reviewedAt?: string;
   reviewedBy?: string;
   approvedAt?: string;

@@ -22,7 +22,8 @@ import {
   isSelfServiceDocumentWorkflow,
   shouldNotifyUser,
 } from '@/lib/documentWorkflowNotifications';
-import { finalizeDocumentApproval } from '@/services/documents/finalizeDocumentApproval';
+import { recordApprovalSignoff } from '@/services/documents/recordApprovalSignoff';
+import { resolveAllDesignatedApproverEmails } from '@/lib/documentApprovers';
 import type {
   ApprovalMeetingRecord,
   DocumentRecord,
@@ -154,7 +155,8 @@ export async function recordLiveMeetingReview(
   let workingDoc = await ensureDocumentSubmittedForLive(document, meeting.createdBy);
   workingDoc = await markDocumentReviewed(workingDoc.id, auth.email);
 
-  const approverEmail = await resolveDesignatedApproverEmail(workingDoc);
+  const approverEmails = await resolveAllDesignatedApproverEmails(workingDoc);
+  const approverEmail = approverEmails[0] ?? (await resolveDesignatedApproverEmail(workingDoc));
   const decision = await transitionMeetingDecisionRecord(meetingId, 'pending', (current) => ({
     ...current,
     status: 'reviewed',
@@ -186,13 +188,10 @@ export async function recordLiveMeetingReview(
 
   const selfService = await isSelfServiceDocumentWorkflow(workingDoc);
 
-  if (
-    approverEmail &&
-    !selfService &&
-    shouldNotifyUser(approverEmail, auth.email)
-  ) {
+  for (const recipient of approverEmails) {
+    if (!recipient || selfService || !shouldNotifyUser(recipient, auth.email)) continue;
     await createNotification({
-      recipientEmail: approverEmail,
+      recipientEmail: recipient,
       documentId: workingDoc.id,
       type: 'approval_request',
       title: 'Document ready for approval',
@@ -234,15 +233,24 @@ export async function recordLiveMeetingApprove(
 
   const approverEmail = normalizedEmail(auth.email);
 
-  const { document: approved, archivedOnApprove } = await finalizeDocumentApproval(document.id, auth, {
-    meetingApproverEmail: decision.approverEmail,
-  });
+  const { document: approved, fullyApproved, archivedOnApprove } = await recordApprovalSignoff(
+    document.id,
+    auth,
+    { meetingApproverEmail: approverEmail },
+  );
 
-  const closedDecision = await transitionMeetingDecisionRecord(meetingId, 'reviewed', (current) => ({
+  const signoffs = approved.approvalSignoffs ?? [];
+
+  const nextDecision = await transitionMeetingDecisionRecord(meetingId, 'reviewed', (current) => ({
     ...current,
-    status: 'approved',
-    approvedAt: new Date().toISOString(),
-    approvedBy: approverEmail,
+    ...(fullyApproved ?
+      {
+        status: 'approved' as const,
+        approvedAt: new Date().toISOString(),
+        approvedBy: approverEmail,
+      }
+    : {}),
+    approvalSignoffs: signoffs,
   }));
 
   await createDocumentEvent({
@@ -252,8 +260,9 @@ export async function recordLiveMeetingApprove(
     actorName: auth.name,
     metadata: liveMeetingAuditMetadata(meeting, {
       version: String(approved.version),
-      meetingDecisionId: closedDecision.id,
+      meetingDecisionId: nextDecision.id,
       approvalChannel: 'live_meeting',
+      partial: fullyApproved ? undefined : 'true',
     }),
   });
 
@@ -270,28 +279,32 @@ export async function recordLiveMeetingApprove(
     });
   }
 
-  const selfService = await isSelfServiceDocumentWorkflow(approved);
-  if (approved.createdBy && !selfService && shouldNotifyUser(approved.createdBy, auth.email)) {
-    await createNotification({
-      recipientEmail: approved.createdBy,
-      documentId: approved.id,
-      type: 'document_approved',
-      title: 'Document approved',
-      actorName: auth.name,
-      message: `${auth.name} approved your document "${approved.title}" in Daros Live.`,
-      approvalMeetingId: meeting.id,
-    });
-  }
+  let persisted = approved;
+  if (fullyApproved) {
+    const selfService = await isSelfServiceDocumentWorkflow(approved);
+    if (approved.createdBy && !selfService && shouldNotifyUser(approved.createdBy, auth.email)) {
+      await createNotification({
+        recipientEmail: approved.createdBy,
+        documentId: approved.id,
+        type: 'document_approved',
+        title: 'Document approved',
+        actorName: auth.name,
+        message: `${auth.name} approved your document "${approved.title}" in Daros Live.`,
+        approvalMeetingId: meeting.id,
+      });
+    }
 
-  const persisted = await updateDocument(approved.id, {
-    approvalWorkflow: 'standard',
-    approvedViaLiveMeeting: true,
-  });
+    persisted =
+      (await updateDocument(approved.id, {
+        approvalWorkflow: 'standard',
+        approvedViaLiveMeeting: true,
+      })) ?? { ...approved, approvedViaLiveMeeting: true };
+  }
 
   return {
     meeting,
-    decision: closedDecision,
-    document: persisted ?? { ...approved, approvedViaLiveMeeting: true },
+    decision: nextDecision,
+    document: persisted,
   };
 }
 

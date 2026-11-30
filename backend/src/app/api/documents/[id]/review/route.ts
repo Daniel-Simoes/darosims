@@ -1,6 +1,6 @@
 import { requireAuth, jsonResponse, corsHeaders } from '@/lib/auth';
 import { getDocumentById, markDocumentReviewed } from '@/lib/documents';
-import { resolveDesignatedApproverEmail } from '@/lib/documentApproval';
+import { resolveAllDesignatedApproverEmails } from '@/lib/documentApproval';
 import { createDocumentEvent } from '@/lib/documentEvents';
 import { createNotification } from '@/lib/notifications';
 import { isAuthUserDocumentOwner } from '@/lib/documentOwnership';
@@ -42,23 +42,22 @@ export async function POST(
     }
 
     const document = await markDocumentReviewed(id, auth.email);
-    const approverEmail = normalizeTeamEmail(await resolveDesignatedApproverEmail(document));
+    const approverEmails = (await resolveAllDesignatedApproverEmails(document)).map(
+      (email) => normalizeTeamEmail(email) ?? email,
+    );
 
     await createDocumentEvent({
       documentId: document.id,
       type: 'reviewed',
       actorEmail: auth.email,
       actorName: auth.name,
-      metadata: approverEmail ? { recipientEmail: approverEmail } : undefined,
+      metadata: approverEmails[0] ? { recipientEmail: approverEmails[0] } : undefined,
     });
 
     const selfService = await isSelfServiceDocumentWorkflow(document);
 
-    if (
-      approverEmail &&
-      !selfService &&
-      shouldNotifyUser(approverEmail, auth.email)
-    ) {
+    for (const approverEmail of approverEmails) {
+      if (!approverEmail || selfService || !shouldNotifyUser(approverEmail, auth.email)) continue;
       await createNotification({
         recipientEmail: approverEmail,
         documentId: document.id,

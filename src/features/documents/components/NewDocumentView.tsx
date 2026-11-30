@@ -78,7 +78,7 @@ const NEW_DOCUMENT_FIELD_HELP = {
   documentOwner:
     'The person who will review this document after you submit it. They use Review and Send for Approval when the document reaches them.',
   finalApprover:
-    'The person who gives final approval after review. If you leave this empty, the reviewer is also the approver. To use three separate roles, pick a different person here.',
+    'Who gives final approval after review. Leave empty to use the reviewer as the only approver. You can also require multiple final approvers (for example HR and Production).',
 } as const;
 
 function FieldHelpButton({ title, message }: { title: string; message: string }) {
@@ -190,6 +190,9 @@ export function NewDocumentView({
   const [customOwners, setCustomOwners] = useState<string[]>([]);
   const [customDepartments, setCustomDepartments] = useState<string[]>([]);
   const [approvalWorkflow, setApprovalWorkflow] = useState<ApprovalWorkflowMode>('standard');
+  const [useMultipleFinalApprovers, setUseMultipleFinalApprovers] = useState(false);
+  const [additionalApprovers, setAdditionalApprovers] = useState<string[]>([]);
+  const [additionalApproverDraft, setAdditionalApproverDraft] = useState('');
   const [meetingTitle, setMeetingTitle] = useState('');
   const [meetingDescription, setMeetingDescription] = useState('');
   const [meetingDate, setMeetingDate] = useState('');
@@ -499,6 +502,10 @@ export function NewDocumentView({
           approver:
             origin === 'internal'
               ? internalForm.approver.trim() || internalForm.owner.trim() || undefined
+              : undefined,
+          additionalApprovers:
+            origin === 'internal' && useMultipleFinalApprovers && additionalApprovers.length > 0
+              ? additionalApprovers
               : undefined,
           department: origin === 'external' ? externalForm.department || undefined : undefined,
           externalRef:
@@ -838,6 +845,81 @@ export function NewDocumentView({
                     placeholder="Same as reviewer (default)"
                     disabled={origin !== 'internal' || !internalDetailsEnabled}
                   />
+                </Field>
+                <Field label="Multiple final approvers">
+                  <label className="nd-checkbox-row">
+                    <input
+                      type="checkbox"
+                      checked={useMultipleFinalApprovers}
+                      onChange={(e) => {
+                        setUseMultipleFinalApprovers(e.target.checked);
+                        if (!e.target.checked) {
+                          setAdditionalApprovers([]);
+                          setAdditionalApproverDraft('');
+                        }
+                      }}
+                      disabled={origin !== 'internal' || !internalDetailsEnabled}
+                    />
+                    <span>Require more than one person to give final approval</span>
+                  </label>
+                  {useMultipleFinalApprovers ? (
+                    <div className="nd-multi-approvers">
+                      <p className="nd-multi-approvers-hint">
+                        The primary final approver above is always required. Add other approvers below
+                        (each must approve before the document becomes Active).
+                      </p>
+                      <ul className="nd-multi-approvers-list">
+                        {additionalApprovers.map((name, index) => (
+                          <li key={`${name}-${index}`} className="nd-multi-approvers-item">
+                            <span>{name}</span>
+                            <button
+                              type="button"
+                              className="nd-multi-approvers-remove"
+                              onClick={() =>
+                                setAdditionalApprovers((items) => items.filter((_, i) => i !== index))
+                              }
+                            >
+                              Remove
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="nd-multi-approvers-add">
+                        <OptionPickerMenu
+                          panelLabel="Additional final approver"
+                          value={additionalApproverDraft}
+                          onChange={setAdditionalApproverDraft}
+                          options={ownerOptions}
+                          customOptions={customOwners}
+                          onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
+                          placeholder="Select approver…"
+                          disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        />
+                        <button
+                          type="button"
+                          className="nd-btn nd-btn-outline"
+                          disabled={!additionalApproverDraft.trim()}
+                          onClick={() => {
+                            const next = additionalApproverDraft.trim();
+                            if (!next) return;
+                            const primary =
+                              internalForm.approver.trim() || internalForm.owner.trim();
+                            if (
+                              next.toLowerCase() === primary.toLowerCase() ||
+                              additionalApprovers.some((item) => item.toLowerCase() === next.toLowerCase())
+                            ) {
+                              showError('This person is already listed as a final approver.');
+                              return;
+                            }
+                            setAdditionalApprovers((items) => [...items, next]);
+                            setAdditionalApproverDraft('');
+                          }}
+                        >
+                          Add approver
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                 </Field>
                 <NewDocumentApprovalWorkflowFields
                   disabled={origin !== 'internal' || !internalDetailsEnabled}

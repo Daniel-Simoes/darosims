@@ -21,6 +21,7 @@ import {
   isSelfServiceDocumentWorkflow,
   shouldNotifyUser,
 } from '@/lib/documentWorkflowNotifications';
+import { recordApprovalSignoff } from '@/services/documents/recordApprovalSignoff';
 import { buildClientDocumentUpdate } from '@/lib/security/documentUpdate';
 import { requirePermission } from '@/lib/security/authz';
 import {
@@ -161,6 +162,53 @@ export async function PUT(
           403,
         );
       }
+
+      const signoff = await recordApprovalSignoff(id, auth);
+      const document = signoff.document;
+
+      await createDocumentEvent({
+        documentId: document.id,
+        type: 'approved',
+        actorEmail: auth.email,
+        actorName: auth.name,
+        metadata: {
+          version: String(document.version),
+          partial: signoff.fullyApproved ? undefined : 'true',
+        },
+      });
+
+      if (signoff.archivedOnApprove) {
+        await createDocumentEvent({
+          documentId: document.id,
+          type: 'version_archived',
+          actorEmail: auth.email,
+          actorName: auth.name,
+          metadata: {
+            version: String(signoff.archivedOnApprove.version),
+            supersededByVersion: String(signoff.archivedOnApprove.supersededByVersion),
+          },
+        });
+      }
+
+      if (signoff.fullyApproved) {
+        const selfService = await isSelfServiceDocumentWorkflow(document);
+        if (
+          document.createdBy &&
+          !selfService &&
+          shouldNotifyUser(document.createdBy, auth.email)
+        ) {
+          await createNotification({
+            recipientEmail: document.createdBy,
+            documentId: document.id,
+            type: 'document_approved',
+            title: 'Document approved',
+            actorName: auth.name,
+            message: `${auth.name} approved your document "${document.title}".`,
+          });
+        }
+      }
+
+      return jsonResponse({ document });
     }
 
     let archivedOnApprove: Awaited<ReturnType<typeof ensureSupersededVersionArchived>> = null;

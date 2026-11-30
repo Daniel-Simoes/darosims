@@ -1,12 +1,21 @@
 import type { AuthUser } from '../../types/auth';
 import type { DocumentRecord } from '../../types/documents';
 import { isDocumentOwnerSameAsUser } from '../permissions/documentPermissions';
+import {
+  isPendingMultiApproval,
+  isUserOutstandingApprover,
+  listDesignatedApproverLabels,
+} from './multiApproverWorkflow';
 
 export type ApproverUser = { name: string; email: string };
 
 export function getDesignatedApprover(
-  document: Pick<DocumentRecord, 'approver' | 'owner'>,
+  document: Pick<DocumentRecord, 'approver' | 'owner' | 'additionalApprovers'>,
 ): string {
+  const labels = listDesignatedApproverLabels(document);
+  if (labels.length > 1) {
+    return labels.join(', ');
+  }
   return document.approver?.trim() || document.owner?.trim() || '';
 }
 
@@ -27,16 +36,20 @@ export function resolveUserEmail(
 
 export function isUserDesignatedApprover(
   user: AuthUser | null,
-  document: Pick<DocumentRecord, 'approver' | 'owner' | 'approvedBy'>,
+  document: Pick<
+    DocumentRecord,
+    'approver' | 'owner' | 'approvedBy' | 'additionalApprovers' | 'approvalSignoffs'
+  >,
   teamUsers: ApproverUser[],
 ): boolean {
   if (!user) return false;
+  if (isUserOutstandingApprover(user, document, teamUsers)) return true;
   const designated = getDesignatedApprover(document);
-  const approverEmail = resolveUserEmail(designated, teamUsers);
+  const approverEmail = resolveUserEmail(designated.split(',')[0]?.trim(), teamUsers);
   if (approverEmail) {
     return user.email.trim().toLowerCase() === approverEmail;
   }
-  return isDocumentOwnerSameAsUser(user, designated);
+  return isDocumentOwnerSameAsUser(user, designated.split(',')[0]?.trim() ?? designated);
 }
 
 export function isPendingDocumentReview(
@@ -46,9 +59,17 @@ export function isPendingDocumentReview(
 }
 
 export function isPendingDocumentApproval(
-  document: Pick<DocumentRecord, 'status' | 'reviewedAt'>,
+  document: Pick<
+    DocumentRecord,
+    | 'status'
+    | 'reviewedAt'
+    | 'owner'
+    | 'approver'
+    | 'additionalApprovers'
+    | 'approvalSignoffs'
+  >,
 ): boolean {
-  return document.status === 'Draft' && Boolean(document.reviewedAt);
+  return isPendingMultiApproval(document);
 }
 
 export function isReviewerSameAsApprover(

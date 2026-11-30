@@ -20,7 +20,11 @@ function normalizedActorEmail(email: string): string {
 export async function finalizeDocumentApproval(
   documentId: string,
   auth: { email: string; name: string },
-  options?: { meetingApproverEmail?: string },
+  options?: {
+    meetingApproverEmail?: string;
+    approvedByOverride?: string;
+    skipSignoffCheck?: boolean;
+  },
 ): Promise<{ document: DocumentRecord; archivedOnApprove: Awaited<ReturnType<typeof ensureSupersededVersionArchived>> }> {
   const existing = await getDocumentById(documentId);
   if (!existing) {
@@ -35,8 +39,11 @@ export async function finalizeDocumentApproval(
   if (isPendingDocumentReview(existing)) {
     throw new Error('Complete the review step before approving this document');
   }
-  if (!isPendingDocumentApproval(existing)) {
+  if (!options?.skipSignoffCheck && !isPendingDocumentApproval(existing)) {
     throw new Error('Document is not awaiting final approval');
+  }
+  if (options?.skipSignoffCheck && (existing.status !== 'Draft' || !existing.reviewedAt)) {
+    throw new Error('Document is not ready for final activation');
   }
   const liveMeetingApproverOk = Boolean(
     options?.meetingApproverEmail?.trim() &&
@@ -46,7 +53,11 @@ export async function finalizeDocumentApproval(
   if (!(await isDocumentApprover(auth.email)) && !liveMeetingApproverOk) {
     throw new Error('You are not authorized to approve documents');
   }
-  if (!(await isAuthUserDesignatedApprover(auth.email, existing)) && !liveMeetingApproverOk) {
+  if (
+    !options?.skipSignoffCheck &&
+    !(await isAuthUserDesignatedApprover(auth.email, existing)) &&
+    !liveMeetingApproverOk
+  ) {
     throw new Error('Only the designated approver can approve this document');
   }
 
@@ -54,7 +65,8 @@ export async function finalizeDocumentApproval(
 
   let input: UpdateDocumentInput = {
     status: 'Active',
-    approvedBy: auth.name,
+    approvedBy: options?.approvedByOverride?.trim() || auth.name,
+    approvalSignoffs: undefined,
     submittedAt: undefined,
     reviewedAt: undefined,
     reviewedBy: undefined,

@@ -1030,3 +1030,52 @@
     padding: 14px;
   }
 }
+
+.nd-checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: #334155;
+  margin-bottom: 10px;
+}
+
+.nd-multi-approvers-hint {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.nd-multi-approvers-list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.nd-multi-approvers-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+
+.nd-multi-approvers-remove {
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nd-multi-approvers-add {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -1,4 +1,10 @@
 import { findUserEmailByName } from '@/repositories/users/userRepository';
+import {
+  areAllApproversSignedOff,
+  isAuthUserOutstandingApprover,
+  listDesignatedApproverLabels,
+  resolveAllDesignatedApproverEmails,
+} from '@/lib/documentApprovers';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import type { DocumentRecord } from '@/types';
 
@@ -23,17 +29,45 @@ export function isPendingDocumentReview(
 }
 
 export function isPendingDocumentApproval(
-  document: Pick<DocumentRecord, 'status' | 'reviewedAt'>,
+  document: Pick<
+    DocumentRecord,
+    | 'status'
+    | 'reviewedAt'
+    | 'owner'
+    | 'approver'
+    | 'additionalApprovers'
+    | 'approvalSignoffs'
+  >,
 ): boolean {
-  return document.status === 'Draft' && Boolean(document.reviewedAt);
+  if (document.status !== 'Draft' || !document.reviewedAt) return false;
+  const requiredCount = Math.max(listDesignatedApproverLabels(document).length, 1);
+  const signedCount = (document.approvalSignoffs ?? []).length;
+  return signedCount < requiredCount;
 }
+
+export async function isDocumentPendingFinalApproval(
+  document: Pick<
+    DocumentRecord,
+    | 'status'
+    | 'reviewedAt'
+    | 'owner'
+    | 'approver'
+    | 'additionalApprovers'
+    | 'approvalSignoffs'
+  >,
+): Promise<boolean> {
+  if (document.status !== 'Draft' || !document.reviewedAt) return false;
+  return !(await areAllApproversSignedOff(document));
+}
+
+export { resolveAllDesignatedApproverEmails };
 
 export async function isAuthUserDesignatedApprover(
   userEmail: string,
-  document: Pick<DocumentRecord, 'approver' | 'owner' | 'approvedBy'>,
+  document: Pick<
+    DocumentRecord,
+    'approver' | 'owner' | 'approvedBy' | 'additionalApprovers' | 'approvalSignoffs'
+  >,
 ): Promise<boolean> {
-  const approverEmail = await resolveDesignatedApproverEmail(document);
-  if (!approverEmail) return false;
-  const normalizedUser = normalizeTeamEmail(userEmail) ?? userEmail.trim().toLowerCase();
-  return normalizeTeamEmail(approverEmail) === normalizedUser;
+  return isAuthUserOutstandingApprover(userEmail, document);
 }

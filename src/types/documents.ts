@@ -75,6 +75,8 @@ export interface DocumentRecord {
   activeApprovalMeetingId?: string;
   /** Set when final approval happened inside a Daros Live session. */
   approvedViaLiveMeeting?: boolean;
+  additionalApprovers?: string[];
+  approvalSignoffs?: Array<{ email: string; name: string; at: string }>;
 }
 
 export interface CreateDocumentPayload {
@@ -89,6 +91,7 @@ export interface CreateDocumentPayload {
   externalVersion?: string;
   owner?: string;
   approver?: string;
+  additionalApprovers?: string[];
   approvedBy?: string;
   reviewedAt?: string;
   reviewedBy?: string;

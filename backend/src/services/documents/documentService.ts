@@ -204,6 +204,7 @@ export async function createDocument(
     externalRef: input.externalRef,
     externalVersion: input.externalVersion,
     approver: input.approver ?? input.owner,
+    additionalApprovers: input.additionalApprovers,
     approvedBy: input.approvedBy,
     department: input.department,
     reviewFrequency: input.reviewFrequency,
@@ -304,6 +305,7 @@ export async function submitDocumentForApproval(
     lastSubmittedBy: submittedByEmail.trim().toLowerCase(),
     reviewedAt: undefined,
     reviewedBy: undefined,
+    approvalSignoffs: undefined,
     rejectionReason: undefined,
     rejectedAt: undefined,
     rejectedBy: undefined,
@@ -345,6 +347,7 @@ export async function rejectDocumentForApproval(
     submittedAt: undefined,
     reviewedAt: undefined,
     reviewedBy: undefined,
+    approvalSignoffs: undefined,
     rejectionReason: trimmedReason,
     rejectedAt: new Date().toISOString(),
     rejectedBy,
@@ -379,6 +382,7 @@ export async function markDocumentReviewed(
     ...existing,
     reviewedAt: new Date().toISOString(),
     reviewedBy: reviewerEmail.trim().toLowerCase(),
+    approvalSignoffs: undefined,
   };
   documents[index] = updated;
   await writeAllDocuments(documents);

@@ -182,6 +182,8 @@ export async function createApprovalMeeting(
     status: 'pending',
     reviewerEmail: roles.reviewerEmail,
     approverEmail: roles.approverEmail,
+    approverEmails: roles.approverEmails,
+    approvalSignoffs: [],
     createdAt: now,
     updatedAt: now,
   };

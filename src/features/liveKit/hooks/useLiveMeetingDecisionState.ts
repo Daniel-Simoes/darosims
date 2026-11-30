@@ -18,6 +18,7 @@ import {
 } from '../utils/liveMeetingWorkflowUi';
 import { useAuth } from '../../authentication/context/AuthContext';
 import { normalizeTeamEmail } from '../../../lib/legacyEmails';
+import { hasApproverSigned } from '../../../lib/documents/multiApproverWorkflow';
 
 export function useLiveMeetingDecisionState(meetingId: string) {
   const room = useRoomContext();
@@ -243,6 +244,14 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     decision?.reviewerEmail?.trim() ?
       normalizeTeamEmail(decision.reviewerEmail) ?? decision.reviewerEmail.trim().toLowerCase()
     : undefined;
+  const decisionApproverEmails = (decision?.approverEmails?.length ?
+    decision.approverEmails
+  : decisionApproverEmail ? [decisionApproverEmail]
+  : []
+  )
+    .map((email) => normalizeTeamEmail(email) ?? email.trim().toLowerCase())
+    .filter(Boolean);
+  const userAlreadySignedApproval = hasApproverSigned(decision?.approvalSignoffs, userEmail);
 
   const statusLabel = buildLiveWorkflowStatusLabel({
     loading,
@@ -257,7 +266,9 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     livekitRole === 'reviewer' ||
     Boolean(userEmail && decisionReviewerEmail && userEmail === decisionReviewerEmail);
   const isAssignedMeetingApprover = Boolean(
-    userEmail && decisionApproverEmail && userEmail === decisionApproverEmail,
+    userEmail &&
+      (decisionApproverEmails.includes(userEmail) ||
+        (decisionApproverEmail && userEmail === decisionApproverEmail)),
   );
   const canActAsApprover =
     userMeetingRoles.includes('approver') ||
@@ -269,8 +280,13 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     meetingLive && canActAsReviewer && decision?.status === 'pending' && showWorkflowActions;
   const canRejectReview = canApproveReview;
 
-  const canApproveDocument = meetingLive && canActAsApprover && decision?.status === 'reviewed';
-  const canRejectDocument = canApproveDocument;
+  const canApproveDocument =
+    meetingLive &&
+    canActAsApprover &&
+    decision?.status === 'reviewed' &&
+    !userAlreadySignedApproval;
+  const canRejectDocument =
+    meetingLive && canActAsApprover && decision?.status === 'reviewed';
 
   const inLiveWorkflowStep =
     decision?.status === 'pending' || decision?.status === 'reviewed' || decision?.status === 'approved';
