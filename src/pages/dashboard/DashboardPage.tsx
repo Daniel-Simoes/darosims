@@ -24,6 +24,7 @@ import { DashboardSidebar } from '../../features/dashboard/components/DashboardS
 import { DocumentRegisterView } from '../../features/documents/components/DocumentRegisterView';
 import { DocumentArchivesView } from '../../features/documents/components/DocumentArchivesView';
 import { DocumentDetailView } from '../../features/documents/components/DocumentDetailView';
+import { DASHBOARD_DOCUMENT_DETAIL_HEADER_ID } from '../../features/documents/components/DocumentDetailHeaderPortal';
 import { NewDocumentView } from '../../features/documents/components/NewDocumentView';
 import { NotificationsView } from '../../features/notifications/components/NotificationsView';
 import { NotificationHistoryView } from '../../features/notifications/components/NotificationHistoryView';
@@ -67,7 +68,7 @@ function DashboardOverview({
   );
 
   return (
-    <>
+    <div className="dashboard-ims-page dashboard-ims-page--home">
       <ModuleCarousel modules={modules} onModuleClick={onModuleClick} />
 
       <div className="stats-grid">
@@ -114,7 +115,7 @@ function DashboardOverview({
           ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -139,7 +140,6 @@ export function DashboardPage() {
   const [profileReturnNav, setProfileReturnNav] = useState('dashboard');
   const [chatDocumentId, setChatDocumentId] = useState<string | null>(null);
   const [chatSearch, setChatSearch] = useState('');
-  const [chatCount, setChatCount] = useState(0);
   const chatUnreadBadge = useChatUnreadBadge(notificationsRefreshKey);
 
   useEffect(() => {
@@ -181,6 +181,8 @@ export function DashboardPage() {
   const isDocumentRegisterShell = activeNav === 'documents' || isDocumentArchives || isMyDrafts;
   const isChat = activeNav === 'chat';
   const isNotifications = activeNav === 'notifications';
+  const usesImsPageChrome =
+    isHome || isNewDocument || isNotifications || isChat || isDocumentRegisterShell;
   const isNotificationHistory = activeNav === 'notification-history';
   const isProfileSettings = activeNav === 'profile-settings';
   const isLegalPrivacy = activeNav === 'legal-privacy';
@@ -189,6 +191,10 @@ export function DashboardPage() {
   const isDocumentDetail = documentDetailId !== null;
   const liveMeetingId = parseLiveMeetingViewId(activeNav);
   const isLiveMeetingJoin = liveMeetingId !== null;
+  const usesDashboardContentInset = usesImsPageChrome || isDocumentDetail;
+  const showDocumentDetailHeader = isDocumentDetail;
+  const showDashboardHeader = !isLiveMeetingJoin && !isDocumentDetail;
+  const showDashboardHeaderActions = showDashboardHeader;
   const isDocumentView = documentViews.includes(activeNav);
   const moduleId = parseModuleViewId(activeNav);
   const isModuleView = moduleId !== null;
@@ -198,7 +204,7 @@ export function DashboardPage() {
   const pageTitle = isLiveMeetingJoin
     ? 'Daros Live'
     : isDocumentDetail
-    ? 'Document Details'
+    ? 'Document Review'
     : isProfileSettings
       ? 'Profile Settings'
       : isLegalPrivacy
@@ -329,7 +335,7 @@ export function DashboardPage() {
       }}
     />
     <div
-      className={`dashboard-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''} ${isChat ? 'dashboard-layout-chat' : ''} ${isSessionLocked ? 'dashboard-layout-session-locked' : ''} ${needsLegalAcceptance ? 'dashboard-layout-legal-pending' : ''} ${isDocumentRegisterShell ? 'dashboard-layout-register' : ''}`}
+      className={`dashboard-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''} ${isChat ? 'dashboard-layout-chat' : ''} ${isSessionLocked ? 'dashboard-layout-session-locked' : ''} ${needsLegalAcceptance ? 'dashboard-layout-legal-pending' : ''} ${usesDashboardContentInset ? 'dashboard-layout-register' : ''}`}
     >
       <DashboardSidebar
         activeNav={sidebarActiveNav}
@@ -342,9 +348,15 @@ export function DashboardPage() {
       />
 
       <div className="dashboard-main">
-        {!isDocumentDetail && !isLiveMeetingJoin && (
+        {showDocumentDetailHeader ? (
+          <header
+            id={DASHBOARD_DOCUMENT_DETAIL_HEADER_ID}
+            className="dashboard-header dashboard-header-document-detail dashboard-header-no-actions"
+          />
+        ) : null}
+        {showDashboardHeader ? (
         <header
-          className={`dashboard-header ${isChat ? 'dashboard-header-chat' : ''} ${isDocumentRegisterShell ? 'dashboard-header-register' : ''}`}
+          className={`dashboard-header ${isChat ? 'dashboard-header-chat' : ''}`}
         >
           <div className="dashboard-header-left">
             <button
@@ -357,39 +369,26 @@ export function DashboardPage() {
                 <path d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            {isDocumentRegisterShell ? (
-              <p className="dashboard-register-ims">Integrated Management System</p>
-            ) : (
-              <h1 className="dashboard-header-title">
-                {isChat ? (
-                  <>
-                    Chat
-                    <span className="dashboard-header-chat-count" aria-label={`${chatCount} conversations`}>
-                      {chatCount}
-                    </span>
-                  </>
-                ) : (
-                  pageTitle
-                )}
-              </h1>
-            )}
+            <h1 className="dashboard-header-title">{pageTitle}</h1>
           </div>
 
           {isChat ? <ChatHeaderSearch value={chatSearch} onChange={setChatSearch} /> : null}
 
-          <div className="dashboard-header-actions">
-            <DashboardHeaderActions
-              refreshKey={notificationsRefreshKey}
-              onNotificationClick={(notification) => handleNotificationClick(notification)}
-              onViewAllNotifications={() => setActiveNav('notifications')}
-              onNotificationsChange={bumpNotificationsRefresh}
-              onSettingsClick={handleSettingsClick}
-            />
-          </div>
+          {showDashboardHeaderActions ? (
+            <div className="dashboard-header-actions">
+              <DashboardHeaderActions
+                refreshKey={notificationsRefreshKey}
+                onNotificationClick={(notification) => handleNotificationClick(notification)}
+                onViewAllNotifications={() => setActiveNav('notifications')}
+                onNotificationsChange={bumpNotificationsRefresh}
+                onSettingsClick={handleSettingsClick}
+              />
+            </div>
+          ) : null}
         </header>
-        )}
+        ) : null}
 
-        <main className={`dashboard-content ${isDocumentView || isDocumentDetail || isChat || isNotifications || isNotificationHistory || isProfileSettings || isLegalPrivacy || isLegalAccessibility || isLiveMeetingJoin ? 'dashboard-content-full' : ''} ${isChat ? 'dashboard-content-chat' : ''} ${isDocumentRegisterShell ? 'dashboard-content-register' : ''}`}>
+        <main className={`dashboard-content ${isDocumentView || isDocumentDetail || isChat || isNotifications || isNotificationHistory || isProfileSettings || isLegalPrivacy || isLegalAccessibility || isLiveMeetingJoin ? 'dashboard-content-full' : ''} ${isChat ? 'dashboard-content-chat' : ''} ${usesDashboardContentInset ? 'dashboard-content-register' : ''} ${isHome ? 'dashboard-content-home' : ''}`}>
           {isLiveMeetingJoin && liveMeetingId ? (
             <LiveMeetingJoinView
               meetingId={liveMeetingId}
@@ -457,7 +456,6 @@ export function DashboardPage() {
               initialDocumentId={chatDocumentId}
               onConversationOpened={clearChatDeepLink}
               search={chatSearch}
-              onChatCountChange={setChatCount}
             />
           ) : isNotifications ? (
             <NotificationsView

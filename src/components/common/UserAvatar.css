@@ -3,15 +3,15 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   background: #fff;
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .app-user-avatar--header {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
 }
 
 .app-user-avatar--dropdown {
@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   font-weight: 700;
 }

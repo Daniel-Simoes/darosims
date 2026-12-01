@@ -47,7 +47,7 @@
   margin: 0 0 12px;
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .confirm-dialog-message {
@@ -95,7 +95,7 @@
 
 .confirm-dialog-btn-outline {
   background: white;
-  border-color: #e2e8f0;
+  border-color: var(--color-border);
   color: #334155;
 }
 

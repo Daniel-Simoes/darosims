@@ -21,7 +21,7 @@
   margin: 0 0 8px;
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .upload-rejected-message {
@@ -95,21 +95,21 @@
   margin: 0 0 4px;
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .upload-rejected-zone-sub {
   margin: 0;
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .upload-rejected-spinner {
   width: 28px;
   height: 28px;
   margin: 0 auto 12px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #2563eb;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: upload-rejected-spin 0.8s linear infinite;
 }
@@ -148,7 +148,7 @@
 
 .upload-rejected-btn-outline {
   background: white;
-  border-color: #e2e8f0;
+  border-color: var(--color-border);
   color: #334155;
 }
 
@@ -157,12 +157,12 @@
 }
 
 .upload-rejected-btn-primary {
-  background: #2563eb;
+  background: var(--color-primary);
   color: white;
 }
 
 .upload-rejected-btn-primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--color-primary-dark);
 }
 
 .upload-rejected-btn:disabled {

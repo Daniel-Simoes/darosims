@@ -168,10 +168,7 @@ export function DocumentPreview({
   return (
     <section className="doc-preview">
       <div className="doc-preview-head">
-        <div>
-          <h2>Document Preview</h2>
-          <p className="doc-preview-subtitle">{fileLabel}</p>
-        </div>
+        <h2 className="doc-preview-title">Document Preview</h2>
         <div className="doc-preview-head-actions">
           <span className={`doc-preview-status doc-preview-status-${status.toLowerCase()}`}>
             {status}
@@ -192,6 +189,7 @@ export function DocumentPreview({
           </button>
         </div>
       </div>
+      {fileLabel ? <p className="doc-preview-subtitle">{fileLabel}</p> : null}
 
       <div className="doc-preview-frame-wrap">
         {!fileName ? (

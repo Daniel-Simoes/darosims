@@ -17,23 +17,23 @@
 .livekit-meeting-title {
   display: block;
   font-size: 15px;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .livekit-meeting-meta {
   display: block;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
   margin-top: 2px;
 }
 
 .livekit-meeting-stage {
   flex: 1;
   min-height: 360px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   overflow: hidden;
-  background: #0f172a;
+  background: var(--color-text);
 }
 
 .livekit-btn {
@@ -47,7 +47,7 @@
 }
 
 .livekit-btn-primary {
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
 }
 
@@ -58,7 +58,7 @@
 
 .livekit-btn-outline {
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   color: #334155;
 }
 
@@ -89,7 +89,7 @@
   font-family: inherit;
   font-size: 13px;
   padding: 8px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
 }
 
@@ -102,7 +102,7 @@
 .livekit-test-hint {
   margin: 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
   line-height: 1.5;
 }
 
@@ -135,7 +135,7 @@
   margin: 0 0 12px;
   font-size: 22px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .dl-join-message {

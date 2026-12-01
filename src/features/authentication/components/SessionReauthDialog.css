@@ -22,7 +22,7 @@
   margin: 0 0 10px;
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .session-reauth-message {
@@ -49,10 +49,10 @@
 
 .session-reauth-input {
   padding: 10px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 14px;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .session-reauth-input:focus {

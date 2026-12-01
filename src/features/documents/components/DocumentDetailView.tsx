@@ -60,6 +60,7 @@ import { DocumentLiveMeetingsPanel } from './DocumentLiveMeetingsPanel';
 import { DocumentFieldSelectWithAdd } from './DocumentFieldSelectWithAdd';
 import { DocumentDistributionAccessField } from './DocumentDistributionAccessField';
 import { formatDistributionAccessSummary } from '../../../lib/documents/distributionAccess';
+import { DocumentDetailHeaderPortal } from './DocumentDetailHeaderPortal';
 import './DocumentDetailView.css';
 
 const STATUSES: DocumentRecord['status'][] = ['Active', 'Draft', 'Obsolete'];
@@ -721,22 +722,43 @@ export function DocumentDetailView({
     }
   }
 
+  const detailHeaderFallback = (
+    <DocumentDetailHeaderPortal>
+      <div className="dd-topbar dd-topbar--in-dashboard-header">
+        <div className="dd-topbar-left">
+          <button type="button" className="dd-back-btn" onClick={onBack} aria-label="Back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5M12 5l-7 7 7 7" />
+            </svg>
+          </button>
+          <h1 className="dd-page-title">{showSkeleton ? 'Loading…' : 'Document Review'}</h1>
+        </div>
+      </div>
+    </DocumentDetailHeaderPortal>
+  );
+
   if (showSkeleton) {
     return (
-      <div className="dd-page">
-        <DocumentDetailSkeleton />
-      </div>
+      <>
+        {detailHeaderFallback}
+        <div className="dd-page">
+          <DocumentDetailSkeleton />
+        </div>
+      </>
     );
   }
 
   if (!document) {
     return (
-      <div className="dd-page">
-        <div className="dd-error-state">
-          <p>{error || 'Document not found.'}</p>
-          <button type="button" className="dd-btn dd-btn-outline" onClick={onBack}>Back to Register</button>
+      <>
+        {detailHeaderFallback}
+        <div className="dd-page">
+          <div className="dd-error-state">
+            <p>{error || 'Document not found.'}</p>
+            <button type="button" className="dd-btn dd-btn-outline" onClick={onBack}>Back to Register</button>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
@@ -810,17 +832,16 @@ export function DocumentDetailView({
       ? `${document.approvedBy?.trim() || '—'} (Approved via Live Approval Meeting)`
       : document.approvedBy || '—';
 
-  return (
-    <div className="dd-page">
-      <DarosActionLoadingOverlay active={actionBusy} />
-      <div className="dd-topbar">
+  const detailHeader = (
+    <DocumentDetailHeaderPortal>
+      <div className="dd-topbar dd-topbar--in-dashboard-header">
         <div className="dd-topbar-left">
           <button type="button" className="dd-back-btn" onClick={onBack} aria-label="Back">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M19 12H5M12 5l-7 7 7 7" />
             </svg>
           </button>
-          <div>
+          <div className="dd-topbar-title-wrap">
             <h1 className="dd-page-title">{document.title}</h1>
           </div>
         </div>
@@ -950,6 +971,14 @@ export function DocumentDetailView({
           )}
         </div>
       </div>
+    </DocumentDetailHeaderPortal>
+  );
+
+  return (
+    <>
+      {detailHeader}
+      <div className="dd-page">
+      <DarosActionLoadingOverlay active={actionBusy} />
 
       {(error || success) && (
         <div
@@ -1476,5 +1505,6 @@ export function DocumentDetailView({
         isSubmitting={isSaving}
       />
     </div>
+    </>
   );
 }

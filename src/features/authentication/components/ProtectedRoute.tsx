@@ -15,7 +15,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
           alignItems: 'center',
           justifyContent: 'center',
           padding: 24,
-          background: '#f4f7fb',
+          background: '#f4f8fc',
         }}
         aria-busy="true"
         aria-label="Loading session"

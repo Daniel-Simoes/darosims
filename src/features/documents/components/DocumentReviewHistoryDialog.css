@@ -26,20 +26,20 @@
   justify-content: space-between;
   gap: 16px;
   padding: 20px 24px 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .doc-review-history-title {
   margin: 0 0 4px;
   font-size: 20px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .doc-review-history-meta {
   margin: 0;
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-review-history-close {
@@ -55,7 +55,7 @@
 }
 
 .doc-review-history-close:hover {
-  background: #e2e8f0;
+  background: var(--color-border);
 }
 
 .doc-review-history-error {
@@ -70,7 +70,7 @@
   padding: 32px 24px;
   margin: 0;
   text-align: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 14px;
 }
 
@@ -84,7 +84,7 @@
   margin: 0;
   padding: 24px 0;
   text-align: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 14px;
 }
 
@@ -112,7 +112,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--color-primary);
   box-shadow: 0 0 0 3px #dbeafe;
 }
 
@@ -121,7 +121,7 @@
   width: 2px;
   min-height: 24px;
   margin-top: 6px;
-  background: #e2e8f0;
+  background: var(--color-border);
   border-radius: 1px;
 }
 
@@ -147,12 +147,12 @@
   margin: 0;
   font-size: 15px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .doc-review-history-step-date {
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
@@ -172,14 +172,14 @@
 
 .doc-review-history-email {
   font-weight: 500;
-  color: #1d4ed8;
+  color: var(--color-primary-dark);
   word-break: break-all;
 }
 
 .doc-review-history-step-stage {
   margin: 8px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-review-history-stage-badge {
@@ -225,7 +225,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 24px 20px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-border);
 }
 
 .doc-review-history-export-btn {

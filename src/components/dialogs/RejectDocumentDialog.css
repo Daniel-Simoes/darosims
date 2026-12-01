@@ -21,7 +21,7 @@
   margin: 0 0 12px;
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .reject-dialog-message {
@@ -46,7 +46,7 @@
 .reject-dialog-textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 14px;
   font-family: inherit;
@@ -57,7 +57,7 @@
 
 .reject-dialog-textarea:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
 
@@ -88,7 +88,7 @@
 
 .reject-dialog-btn-outline {
   background: white;
-  border-color: #e2e8f0;
+  border-color: var(--color-border);
   color: #334155;
 }
 

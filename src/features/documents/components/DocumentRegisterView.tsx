@@ -785,14 +785,6 @@ export function DocumentRegisterView({
 
       {showRegister && (
       <>
-        <header className="doc-reg-page-hero">
-          <h1 className="doc-reg-hero-title">{isDraftsScope ? 'My Drafts' : 'Document Control'}</h1>
-          <p className="doc-reg-hero-subtitle">
-            {isDraftsScope
-              ? 'Documents saved as draft and have not submitted yet'
-              : 'Manage and track all your documents in one place'}
-          </p>
-        </header>
         {!isDraftsScope &&
           (showSkeleton ? (
             <RegisterStatsSkeleton />

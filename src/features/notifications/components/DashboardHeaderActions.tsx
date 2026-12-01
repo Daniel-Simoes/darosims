@@ -176,13 +176,14 @@ export function DashboardHeaderActions({
 
   return (
     <div className="dha-root">
+      <div className="dha-actions-cluster">
       <div
         className="dha-menu-wrap dha-menu-wrap-notifications"
         onMouseEnter={() => setActiveMenu('notifications')}
         onMouseLeave={() => setActiveMenu(null)}
       >
         <div
-          className={`dha-icon-btn dha-notif-btn dha-menu-trigger ${activeMenu === 'notifications' ? 'active' : ''}`}
+          className={`dha-icon-btn dha-icon-btn--ghost dha-notif-btn dha-menu-trigger ${activeMenu === 'notifications' ? 'active' : ''}`}
           aria-label="Notifications"
         >
           <BellIcon />
@@ -289,6 +290,13 @@ export function DashboardHeaderActions({
           </div>
         )}
       </div>
+      </div>
+
+      <div
+        className="dha-profile-divider"
+        role="separator"
+        aria-orientation="vertical"
+      />
 
       <div
         className="dha-menu-wrap dha-menu-wrap-user"

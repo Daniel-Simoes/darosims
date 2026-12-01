@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 14px;
 }
 
@@ -35,7 +35,7 @@
 
 .doc-file-preview-media,
 .doc-file-preview-audio {
-  background: #0f172a;
+  background: var(--color-text);
   padding: 16px;
 }
 
@@ -53,7 +53,7 @@
   padding: 24px;
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.06);
-  color: #e2e8f0;
+  color: var(--color-border);
 }
 
 .doc-file-preview-audio-title {
@@ -75,7 +75,7 @@
   font-size: 12px;
   line-height: 1.55;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: #0f172a;
+  color: var(--color-text);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -85,7 +85,7 @@
   padding: 24px;
   border-radius: 12px;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   text-align: center;
 }
 
@@ -93,7 +93,7 @@
   display: flex;
   justify-content: center;
   margin-bottom: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-file-preview-fallback-type {
@@ -102,14 +102,14 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-file-preview-fallback-name {
   margin: 0 0 10px;
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text);
   word-break: break-word;
 }
 

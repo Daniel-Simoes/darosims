@@ -1,0 +1,38 @@
+.dashboard-page-hero {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.dashboard-page-hero-title {
+  margin: 0;
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-h1);
+  line-height: 1.2;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+.dashboard-page-hero-subtitle {
+  margin: 6px 0 0;
+  font-size: var(--font-size-body);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  max-width: 560px;
+}
+
+.dashboard-page-hero-title .dashboard-header-chat-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 10px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}

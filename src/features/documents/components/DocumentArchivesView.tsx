@@ -205,13 +205,6 @@ export function DocumentArchivesView({
         </div>
       )}
 
-      <header className="doc-reg-page-hero">
-        <h1 className="doc-reg-hero-title">Document Archives</h1>
-        <p className="doc-reg-hero-subtitle">
-          Approved versions kept for reference when a newer revision is approved.
-        </p>
-      </header>
-
       <section className="doc-card doc-reg-card">
         <div className="doc-reg-toolbar doc-reg-toolbar-top">
           <ListSearchBar

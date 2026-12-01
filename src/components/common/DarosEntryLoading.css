@@ -30,7 +30,7 @@
   position: absolute;
   inset: 0;
   border: 2px solid transparent;
-  border-top-color: var(--color-primary, #29b5e8);
+  border-top-color: var(--color-primary, var(--color-primary));
   border-right-color: rgba(41, 181, 232, 0.35);
   border-radius: 50%;
   animation: daros-entry-ring-spin 1.1s linear infinite;

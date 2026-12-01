@@ -21,7 +21,7 @@ export const documentsByType: ChartPoint[] = [
 ];
 
 export const activityBreakdown: (ChartPoint & { color: string })[] = [
-  { label: 'Documents', value: 35, color: '#2563eb' },
+  { label: 'Documents', value: 35, color: '#18a4ea' },
   { label: 'Audits', value: 20, color: '#7c3aed' },
   { label: 'Nonconformities', value: 18, color: '#ef4444' },
   { label: 'CAPA', value: 15, color: '#f59e0b' },

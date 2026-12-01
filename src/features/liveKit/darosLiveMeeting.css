@@ -17,7 +17,7 @@
   height: 100vh;
   min-height: 0;
   background: transparent;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 /* Header */
@@ -131,7 +131,7 @@
 }
 
 .dl-meeting-doc-created {
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .dl-meeting-doc-sep {
@@ -142,7 +142,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -155,7 +155,7 @@
   gap: 6px;
   margin: 2px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .dl-meeting-participant-dot {
@@ -187,7 +187,7 @@
   padding: 8px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.9);
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
 }
 
 .dl-live-indicator-on .dl-live-indicator-dot {
@@ -209,7 +209,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   background: rgba(255, 255, 255, 0.95);
   color: #475569;
   cursor: pointer;
@@ -316,7 +316,7 @@
   padding: 8px 12px;
   border-radius: 14px;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   font-size: 13px;
   font-weight: 500;
   color: #475569;
@@ -340,7 +340,7 @@
 .dl-document-pane-sub {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .dl-document-version-warn {
@@ -367,7 +367,7 @@
   font-size: 13px;
   padding: 24px;
   text-align: center;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .dl-document-pane-error {
@@ -427,7 +427,7 @@
   padding: 10px 14px;
   border-radius: 14px;
   background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   font-size: 13px;
   font-weight: 500;
   color: #475569;
@@ -436,7 +436,7 @@
 .dl-pdf-collaborative .doc-pdf-page-nav-btn {
   border-radius: 10px;
   padding: 6px 12px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   background: #fff;
 }
 
@@ -472,7 +472,7 @@
 
 .dl-participants-empty {
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
   margin: 0;
   padding: 8px;
 }
@@ -509,7 +509,7 @@
   height: 100%;
   min-height: 0;
   background: linear-gradient(160deg, #334155, #1e293b);
-  color: #e2e8f0;
+  color: var(--color-border);
   font-size: 32px;
   font-weight: 700;
 }
@@ -551,7 +551,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #e2e8f0;
+  color: var(--color-border);
 }
 
 .dl-participant-overlay-icon {
@@ -606,7 +606,7 @@
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(10px);
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
   max-width: min(640px, 92vw);
 }
@@ -687,7 +687,7 @@
 
 .dl-decision-status strong {
   font-size: 14px;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .dl-decision-actions {
@@ -725,7 +725,7 @@
 .dl-decision-btn-outline {
   background: #fff;
   color: #334155;
-  border-color: #e2e8f0;
+  border-color: var(--color-border);
 }
 
 .dl-decision-btn-outline:hover:not(:disabled) {
@@ -771,7 +771,7 @@
   padding: 20px;
   border-radius: 16px;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.15);
 }
 
@@ -783,7 +783,7 @@
 .dl-reject-hint {
   margin: 0 0 12px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .dl-reject-actions {
@@ -796,7 +796,7 @@
   font-family: inherit;
   font-size: 13px;
   padding: 8px 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   resize: vertical;
 }
@@ -825,7 +825,7 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
 

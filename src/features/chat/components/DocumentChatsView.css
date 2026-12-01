@@ -4,17 +4,17 @@
   gap: 0;
   flex: 1;
   min-height: 0;
-  height: 100%;
   max-height: 100%;
+  margin: 0;
   background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 12px;
   overflow: hidden;
 }
 
 .doc-chats-list-panel {
   background: #fff;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -31,7 +31,7 @@
 .doc-chats-list-empty {
   margin: 24px 16px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-text-muted);
   line-height: 1.5;
 }
 
@@ -64,7 +64,7 @@
 
 .doc-chats-list-item.is-active {
   background: #eef2ff;
-  box-shadow: inset 3px 0 0 #2563eb;
+  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 .doc-chats-list-avatar {
@@ -92,7 +92,7 @@
 }
 
 .doc-chats-list-avatar--blue {
-  background: #2563eb;
+  background: var(--color-primary);
 }
 
 .doc-chats-list-avatar--teal {
@@ -108,7 +108,7 @@
 }
 
 .doc-chats-list-avatar--slate {
-  background: #64748b;
+  background: var(--color-text-muted);
 }
 
 .doc-chats-list-body {
@@ -126,7 +126,7 @@
 .doc-chats-list-title {
   font-size: 14px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -141,7 +141,7 @@
 .doc-chats-list-preview {
   margin: 4px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,7 +152,7 @@
   margin-top: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #6366f1;
+  color: var(--color-accent);
 }
 
 .doc-chats-unread-badge {
@@ -164,7 +164,7 @@
   height: 20px;
   padding: 0 6px;
   border-radius: 999px;
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -196,7 +196,7 @@
   justify-content: center;
   padding: 32px;
   text-align: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   background: #f1f5f9;
 }
 
@@ -214,7 +214,7 @@
   .doc-chats-list-panel {
     max-height: none;
     border-right: none;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid var(--color-border);
   }
 
   .doc-chats-thread-panel {

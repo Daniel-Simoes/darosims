@@ -200,12 +200,6 @@ export function NotificationsView({
   return (
     <div className="notifications-view">
       <div className="notifications-header">
-        <div>
-          <h1 className="notifications-page-title">Notifications</h1>
-          <p className="notifications-page-subtitle">
-            Stay on top of document approvals and updates
-          </p>
-        </div>
         <ListSearchBar
           value={searchQuery}
           onChange={setSearchQuery}

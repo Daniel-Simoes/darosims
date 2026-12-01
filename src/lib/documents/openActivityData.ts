@@ -3,7 +3,7 @@ import type { DocumentRecord } from '../../types/documents';
 import { isPendingApprovalDocument, isRejectedDocument } from './documentStatus';
 
 export const OPEN_ACTIVITY_COLORS = {
-  documents: '#2563eb',
+  documents: '#18a4ea',
   audits: '#7c3aed',
   nonconformities: '#ef4444',
   capa: '#f59e0b',

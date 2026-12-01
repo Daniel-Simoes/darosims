@@ -49,7 +49,7 @@
   gap: 12px;
   padding: 14px 18px;
   background: #fff;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
@@ -86,7 +86,7 @@
 }
 
 .doc-chat-header-avatar--blue {
-  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
 }
 
 .doc-chat-header-avatar--teal {
@@ -132,7 +132,7 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -143,7 +143,7 @@
   margin-top: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #6366f1;
+  color: var(--color-accent);
 }
 
 .doc-chat-people-bar {
@@ -153,14 +153,14 @@
   gap: 10px 14px;
   padding: 10px 18px;
   background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
 .doc-chat-people-empty {
   margin: 0;
   font-size: 12px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-chat-people-chip {
@@ -200,7 +200,7 @@
 .doc-chat-people-chip-name {
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -208,7 +208,7 @@
 
 .doc-chat-people-chip-role {
   font-size: 11px;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-chat-topbar-actions {
@@ -227,7 +227,7 @@
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: #64748b;
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 
@@ -247,7 +247,7 @@
   min-width: 180px;
   padding: 6px;
   background: #fff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
   z-index: 5;
@@ -323,7 +323,7 @@
   border: 1px solid rgba(226, 232, 240, 0.9);
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--color-text-muted);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
   margin: 4px 0 10px;
 }
@@ -331,7 +331,7 @@
 .doc-chat-empty {
   margin: auto;
   text-align: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-size: 14px;
   max-width: 300px;
   background: rgba(255, 255, 255, 0.92);
@@ -371,7 +371,7 @@
 }
 
 .doc-chat-row-avatar--blue {
-  background: #2563eb;
+  background: var(--color-primary);
 }
 
 .doc-chat-row-avatar--teal {
@@ -387,7 +387,7 @@
 }
 
 .doc-chat-row-avatar--slate {
-  background: #64748b;
+  background: var(--color-text-muted);
 }
 
 .doc-chat-bubble-wrap {
@@ -409,12 +409,12 @@
 
 .doc-chat-row:not(.is-mine) .doc-chat-bubble {
   background: #fff;
-  color: #0f172a;
+  color: var(--color-text);
   border-bottom-left-radius: 6px;
 }
 
 .doc-chat-row.is-mine .doc-chat-bubble {
-  background: #2563eb;
+  background: var(--color-primary);
   color: #fff;
   border-bottom-right-radius: 6px;
 }
@@ -430,13 +430,13 @@
 
 .doc-chat-row.is-mine .doc-chat-meta {
   justify-content: flex-end;
-  color: #64748b;
+  color: var(--color-text-muted);
 }
 
 .doc-chat-read {
   font-size: 11px;
   letter-spacing: -2px;
-  color: #6366f1;
+  color: var(--color-accent);
 }
 
 .doc-chat-typing {
@@ -444,7 +444,7 @@
   padding: 4px 18px 0;
   font-size: 12px;
   font-style: italic;
-  color: #64748b;
+  color: var(--color-text-muted);
   flex-shrink: 0;
   background: #f8fafc;
 }
@@ -455,7 +455,7 @@
   gap: 8px;
   padding: 12px 16px 16px;
   background: #fff;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
@@ -477,11 +477,11 @@
   flex: 1;
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
   background: #f8fafc;
   font-size: 14px;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .doc-chat-input:focus {
@@ -496,7 +496,7 @@
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--color-primary);
   color: white;
   cursor: pointer;
   display: flex;

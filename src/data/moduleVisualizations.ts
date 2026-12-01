@@ -68,7 +68,7 @@ export const moduleVisualizations: Record<string, ModuleVisualization> = {
         title: 'Process Status',
         subtitle: 'Current workflow state',
         data: [
-          { label: 'Active', value: 18, color: '#2563eb' },
+          { label: 'Active', value: 18, color: '#18a4ea' },
           { label: 'Under Review', value: 4, color: '#f59e0b' },
           { label: 'Draft', value: 2, color: '#94a3b8' },
         ],
@@ -239,7 +239,7 @@ export const moduleVisualizations: Record<string, ModuleVisualization> = {
         subtitle: 'Current audit pipeline',
         data: [
           { label: 'Completed', value: 14, color: '#16a34a' },
-          { label: 'In Progress', value: 2, color: '#2563eb' },
+          { label: 'In Progress', value: 2, color: '#18a4ea' },
           { label: 'Planned', value: 4, color: '#f59e0b' },
         ],
       },
@@ -340,7 +340,7 @@ export const moduleVisualizations: Record<string, ModuleVisualization> = {
         data: [
           { label: 'Major', value: 2, color: '#ef4444' },
           { label: 'Minor', value: 4, color: '#f59e0b' },
-          { label: 'Observation', value: 1, color: '#2563eb' },
+          { label: 'Observation', value: 1, color: '#18a4ea' },
         ],
       },
       {
@@ -456,7 +456,7 @@ export const moduleVisualizations: Record<string, ModuleVisualization> = {
         title: 'Initiative Status',
         subtitle: 'Project pipeline',
         data: [
-          { label: 'In Progress', value: 5, color: '#2563eb' },
+          { label: 'In Progress', value: 5, color: '#18a4ea' },
           { label: 'Completed', value: 15, color: '#16a34a' },
           { label: 'Planned', value: 4, color: '#f59e0b' },
         ],
