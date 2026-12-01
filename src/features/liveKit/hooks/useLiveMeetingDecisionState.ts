@@ -19,6 +19,7 @@ import {
 import { useAuth } from '../../authentication/context/AuthContext';
 import { normalizeTeamEmail } from '../../../lib/legacyEmails';
 import { hasApproverSigned } from '../../../lib/documents/multiApproverWorkflow';
+import { hasReviewerSigned } from '../../../lib/documents/multiReviewerWorkflow';
 
 export function useLiveMeetingDecisionState(meetingId: string) {
   const room = useRoomContext();
@@ -244,6 +245,13 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     decision?.reviewerEmail?.trim() ?
       normalizeTeamEmail(decision.reviewerEmail) ?? decision.reviewerEmail.trim().toLowerCase()
     : undefined;
+  const decisionReviewerEmails = (
+    decision?.reviewerEmails?.length ? decision.reviewerEmails
+    : decisionReviewerEmail ? [decisionReviewerEmail]
+    : []
+  )
+    .map((email) => normalizeTeamEmail(email) ?? email.trim().toLowerCase())
+    .filter(Boolean);
   const decisionApproverEmails = (decision?.approverEmails?.length ?
     decision.approverEmails
   : decisionApproverEmail ? [decisionApproverEmail]
@@ -252,6 +260,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
     .map((email) => normalizeTeamEmail(email) ?? email.trim().toLowerCase())
     .filter(Boolean);
   const userAlreadySignedApproval = hasApproverSigned(decision?.approvalSignoffs, userEmail);
+  const userAlreadySignedReview = hasReviewerSigned(decision?.reviewSignoffs, userEmail);
 
   const statusLabel = buildLiveWorkflowStatusLabel({
     loading,
@@ -264,7 +273,7 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const canActAsReviewer =
     userMeetingRoles.includes('reviewer') ||
     livekitRole === 'reviewer' ||
-    Boolean(userEmail && decisionReviewerEmail && userEmail === decisionReviewerEmail);
+    Boolean(userEmail && decisionReviewerEmails.includes(userEmail));
   const isAssignedMeetingApprover = Boolean(
     userEmail &&
       (decisionApproverEmails.includes(userEmail) ||
@@ -277,7 +286,11 @@ export function useLiveMeetingDecisionState(meetingId: string) {
   const canActAsAuthor = userMeetingRoles.includes('author') || livekitRole === 'author';
 
   const canApproveReview =
-    meetingLive && canActAsReviewer && decision?.status === 'pending' && showWorkflowActions;
+    meetingLive &&
+    canActAsReviewer &&
+    decision?.status === 'pending' &&
+    showWorkflowActions &&
+    !userAlreadySignedReview;
   const canRejectReview = canApproveReview;
 
   const canApproveDocument =

@@ -32,7 +32,7 @@ export function NewDocumentApprovalWorkflowFields({
 }: NewDocumentApprovalWorkflowFieldsProps) {
   return (
     <div className="live-cycle-section live-cycle-workflow-section">
-      <p className="live-cycle-workflow-label">Approval workflow</p>
+      <p className="live-cycle-workflow-label">Approval Workflow</p>
       <div className="live-cycle-workflow-options" role="radiogroup" aria-label="Approval workflow">
         <label className={`live-cycle-workflow-card${workflow === 'standard' ? ' active' : ''}`}>
           <input

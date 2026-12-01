@@ -1,5 +1,5 @@
 import { createDocumentEvent, getLatestSubmissionType } from '@/lib/documentEvents';
-import { resolveDocumentOwnerEmail } from '@/lib/documentOwnership';
+import { resolveAllDesignatedReviewerEmails } from '@/lib/documentReviewers';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import { createNotification } from '@/lib/notifications';
 import {
@@ -23,7 +23,10 @@ export async function recordDocumentSubmissionSideEffects(
   live?: LiveSubmissionContext,
 ): Promise<void> {
   const submissionType = await getLatestSubmissionType(document.id);
-  const reviewerEmail = normalizeTeamEmail(await resolveDocumentOwnerEmail(document.owner));
+  const reviewerEmails = (await resolveAllDesignatedReviewerEmails(document)).map(
+    (email) => normalizeTeamEmail(email) ?? email,
+  );
+  const primaryReviewer = reviewerEmails[0];
 
   await createDocumentEvent({
     documentId: document.id,
@@ -31,7 +34,7 @@ export async function recordDocumentSubmissionSideEffects(
     actorEmail: auth.email,
     actorName: auth.name,
     metadata: {
-      ...(reviewerEmail ? { recipientEmail: reviewerEmail } : {}),
+      ...(primaryReviewer ? { recipientEmail: primaryReviewer } : {}),
       ...(live?.approvalMeetingId ? { approvalMeetingId: live.approvalMeetingId } : {}),
       ...(live?.meetingScheduledAt ? { meetingScheduledAt: live.meetingScheduledAt } : {}),
       ...(live?.meetingTimezone ? { meetingTimezone: live.meetingTimezone } : {}),
@@ -40,8 +43,9 @@ export async function recordDocumentSubmissionSideEffects(
 
   const selfService = await isSelfServiceDocumentWorkflow(document);
 
-  if (reviewerEmail && !selfService && shouldNotifyUser(reviewerEmail, auth.email)) {
-    const isResubmit = submissionType === 'resubmitted';
+  const isResubmit = submissionType === 'resubmitted';
+  for (const reviewerEmail of reviewerEmails) {
+    if (!reviewerEmail || selfService || !shouldNotifyUser(reviewerEmail, auth.email)) continue;
     await createNotification({
       recipientEmail: reviewerEmail,
       documentId: document.id,

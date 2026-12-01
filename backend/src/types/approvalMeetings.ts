@@ -44,8 +44,10 @@ export interface MeetingDecisionRecord {
   documentVersion: number;
   status: MeetingDecisionStatus;
   reviewerEmail: string;
+  reviewerEmails?: string[];
   approverEmail: string;
   approverEmails?: string[];
+  reviewSignoffs?: Array<{ email: string; name: string; at: string }>;
   approvalSignoffs?: Array<{ email: string; name: string; at: string }>;
   reviewedAt?: string;
   reviewedBy?: string;

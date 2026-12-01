@@ -1,6 +1,7 @@
 import { findUserByEmail, findUserEmailByName } from '@/repositories/users/userRepository';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import { isAuthUserDesignatedApprover } from '@/lib/documentApproval';
+import { isAuthUserOutstandingReviewer } from '@/lib/documentReviewers';
 import { isRejectedDocument } from '@/lib/documentWorkflow';
 import {
   isPendingDocumentApproval,
@@ -119,7 +120,9 @@ export async function canAuthUserEditDocument(
   }
 
   if (isPendingDocumentReview(document)) {
-    return isElaborator || (await isAuthUserDocumentOwner(email, document.owner));
+    if (isElaborator) return true;
+    if (await isAuthUserOutstandingReviewer(email, document)) return true;
+    return isAuthUserDocumentOwner(email, document.owner);
   }
 
   if (document.status === 'Draft' && !document.submittedAt) {

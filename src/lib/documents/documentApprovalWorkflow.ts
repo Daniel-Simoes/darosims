@@ -6,6 +6,7 @@ import {
   isUserOutstandingApprover,
   listDesignatedApproverLabels,
 } from './multiApproverWorkflow';
+import { isPendingMultiReview } from './multiReviewerWorkflow';
 
 export type ApproverUser = { name: string; email: string };
 
@@ -53,9 +54,12 @@ export function isUserDesignatedApprover(
 }
 
 export function isPendingDocumentReview(
-  document: Pick<DocumentRecord, 'status' | 'submittedAt' | 'reviewedAt'>,
+  document: Pick<
+    DocumentRecord,
+    'status' | 'submittedAt' | 'reviewedAt' | 'owner' | 'additionalReviewers' | 'reviewSignoffs'
+  >,
 ): boolean {
-  return document.status === 'Draft' && Boolean(document.submittedAt) && !document.reviewedAt;
+  return isPendingMultiReview(document);
 }
 
 export function isPendingDocumentApproval(

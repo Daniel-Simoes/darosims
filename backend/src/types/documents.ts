@@ -79,6 +79,10 @@ export interface DocumentRecord {
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
   approvedViaLiveMeeting?: boolean;
+  /** Extra reviewers beyond the primary `owner` (names or emails). */
+  additionalReviewers?: string[];
+  /** Recorded reviews in the current review cycle (cleared on resubmit/reject or when review completes). */
+  reviewSignoffs?: Array<{ email: string; name: string; at: string }>;
   /** Extra final approvers beyond the primary `approver` (names or emails). */
   additionalApprovers?: string[];
   /** Recorded final approvals in the current review cycle (cleared on resubmit/reject). */
@@ -116,6 +120,8 @@ export interface CreateDocumentInput {
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
   approvedViaLiveMeeting?: boolean;
+  additionalReviewers?: string[];
+  reviewSignoffs?: Array<{ email: string; name: string; at: string }>;
   additionalApprovers?: string[];
   approvalSignoffs?: Array<{ email: string; name: string; at: string }>;
 }
@@ -164,6 +170,8 @@ export interface UpdateDocumentInput {
   approvalWorkflow?: 'standard' | 'live';
   activeApprovalMeetingId?: string;
   approvedViaLiveMeeting?: boolean;
+  additionalReviewers?: string[];
+  reviewSignoffs?: Array<{ email: string; name: string; at: string }>;
   additionalApprovers?: string[];
   approvalSignoffs?: Array<{ email: string; name: string; at: string }>;
 }

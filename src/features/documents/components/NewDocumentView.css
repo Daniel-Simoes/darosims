@@ -171,30 +171,32 @@
 
 .nd-section-head {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: 16px;
   margin-bottom: 20px;
 }
 
 .nd-section-num {
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   background: #eff6ff;
   color: #2563eb;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   flex-shrink: 0;
+  align-self: center;
+  line-height: 1;
 }
 
 .nd-section-title {
   font-size: 1rem;
   font-weight: 700;
   color: #0f172a;
-  margin-bottom: 2px;
+  margin: 0 0 4px;
 }
 
 .nd-section-title-row {
@@ -211,6 +213,25 @@
 .nd-section-desc {
   font-size: 13px;
   color: #64748b;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.nd-setup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: stretch;
+}
+
+.nd-setup-grid .nd-section {
+  margin-bottom: 0;
+  height: 100%;
+}
+
+.nd-section-head--compact {
+  margin-bottom: 16px;
 }
 
 .nd-section-actions {
@@ -350,11 +371,17 @@
   background: #f8fafc;
 }
 
-/* Origin cards */
+/* Origin / structure choice cards */
 .nd-origin-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+
+.nd-origin-cards--stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .nd-origin-card {
@@ -414,25 +441,35 @@
 /* Info panels */
 .nd-info-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
+  align-items: stretch;
 }
 
 .nd-info-panel {
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 18px;
-  transition: opacity 0.2s;
+  border-radius: 12px;
+  padding: 20px 22px 22px;
+  transition: opacity 0.2s, background 0.2s, border-color 0.2s;
+  min-width: 0;
+  min-height: 320px;
 }
 
 .nd-info-panel.active {
-  background: white;
+  background: #fff;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .nd-info-panel.inactive {
   background: #f8fafc;
-  opacity: 0.55;
+  opacity: 0.62;
   pointer-events: none;
+  user-select: none;
+}
+
+.nd-info-panel.inactive .nd-info-panel-head h3 {
+  color: #64748b;
 }
 
 .nd-info-panel-head {
@@ -445,9 +482,13 @@
 }
 
 .nd-info-panel-head h3 {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: #0f172a;
+}
+
+.nd-info-panel-head--simple {
+  margin-bottom: 18px;
 }
 
 .nd-badge {
@@ -489,7 +530,59 @@
 .nd-fields {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+}
+
+.nd-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.nd-field-row--people {
+  align-items: end;
+}
+
+.nd-field-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: flex-end;
+  min-height: 100%;
+  padding-bottom: 2px;
+}
+
+.nd-side-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.nd-side-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #475569;
+  cursor: pointer;
+  user-select: none;
+}
+
+.nd-side-checkbox input {
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: #2563eb;
+}
+
+.nd-side-checkbox input:disabled {
+  cursor: not-allowed;
+}
+
+.nd-side-checkbox:has(input:disabled) {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .nd-field {}
@@ -973,9 +1066,23 @@
   cursor: not-allowed;
 }
 
+@media (max-width: 768px) {
+  .nd-field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .nd-field-side {
+    padding-bottom: 0;
+  }
+}
+
 @media (max-width: 1024px) {
-  .nd-info-grid,
-  .nd-origin-cards {
+  .nd-setup-grid,
+  .nd-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nd-origin-cards:not(.nd-origin-cards--stacked) {
     grid-template-columns: 1fr;
   }
 
@@ -1031,13 +1138,12 @@
   }
 }
 
-.nd-checkbox-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 14px;
-  color: #334155;
-  margin-bottom: 10px;
+.nd-multi-approvers {
+  margin-top: -4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
 }
 
 .nd-multi-approvers-hint {

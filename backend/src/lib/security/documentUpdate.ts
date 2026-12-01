@@ -33,6 +33,8 @@ const CLIENT_EDIT_KEYS = [
   'approvalWorkflow',
   'activeApprovalMeetingId',
   'approvedViaLiveMeeting',
+  'additionalReviewers',
+  'reviewSignoffs',
   'additionalApprovers',
   'approvalSignoffs',
 ] as const;

@@ -5,6 +5,7 @@ import {
   listDesignatedApproverLabels,
   resolveAllDesignatedApproverEmails,
 } from '@/lib/documentApprovers';
+import { listDesignatedReviewerLabels } from '@/lib/documentReviewers';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import type { DocumentRecord } from '@/types';
 
@@ -23,9 +24,14 @@ export async function resolveDesignatedApproverEmail(
 }
 
 export function isPendingDocumentReview(
-  document: Pick<DocumentRecord, 'status' | 'submittedAt' | 'reviewedAt'>,
+  document: Pick<
+    DocumentRecord,
+    'status' | 'submittedAt' | 'reviewedAt' | 'owner' | 'additionalReviewers' | 'reviewSignoffs'
+  >,
 ): boolean {
-  return document.status === 'Draft' && Boolean(document.submittedAt) && !document.reviewedAt;
+  if (document.status !== 'Draft' || !document.submittedAt || document.reviewedAt) return false;
+  const requiredCount = Math.max(listDesignatedReviewerLabels(document).length, 1);
+  return (document.reviewSignoffs ?? []).length < requiredCount;
 }
 
 export function isPendingDocumentApproval(

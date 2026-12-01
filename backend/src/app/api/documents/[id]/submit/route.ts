@@ -2,7 +2,7 @@ import { requireAuth, jsonResponse, corsHeaders } from '@/lib/auth';
 import { getDocumentById, submitDocumentForApproval } from '@/lib/documents';
 import { createDocumentEvent, getLatestSubmissionType } from '@/lib/documentEvents';
 import { createNotification } from '@/lib/notifications';
-import { resolveDocumentOwnerEmail } from '@/lib/documentOwnership';
+import { resolveAllDesignatedReviewerEmails } from '@/lib/documentReviewers';
 import { canAuthUserViewDocument } from '@/lib/documentVisibility';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import {
@@ -37,23 +37,22 @@ export async function POST(
 
     const document = await submitDocumentForApproval(id, auth.email);
     const submissionType = await getLatestSubmissionType(id);
-    const reviewerEmail = normalizeTeamEmail(await resolveDocumentOwnerEmail(document.owner));
+    const reviewerEmails = (await resolveAllDesignatedReviewerEmails(document)).map(
+      (email) => normalizeTeamEmail(email) ?? email,
+    );
 
     await createDocumentEvent({
       documentId: document.id,
       type: submissionType,
       actorEmail: auth.email,
       actorName: auth.name,
-      metadata: reviewerEmail ? { recipientEmail: reviewerEmail } : undefined,
+      metadata: reviewerEmails[0] ? { recipientEmail: reviewerEmails[0] } : undefined,
     });
     const selfService = await isSelfServiceDocumentWorkflow(document);
 
-    if (
-      reviewerEmail &&
-      !selfService &&
-      shouldNotifyUser(reviewerEmail, auth.email)
-    ) {
-      const isResubmit = submissionType === 'resubmitted';
+    const isResubmit = submissionType === 'resubmitted';
+    for (const reviewerEmail of reviewerEmails) {
+      if (!reviewerEmail || selfService || !shouldNotifyUser(reviewerEmail, auth.email)) continue;
       await createNotification({
         recipientEmail: reviewerEmail,
         documentId: document.id,

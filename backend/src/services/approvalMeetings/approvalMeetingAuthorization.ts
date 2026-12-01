@@ -6,6 +6,12 @@ import {
 } from '@/lib/documentApproval';
 import { hasApproverSigned } from '@/lib/documentApprovers';
 import {
+  hasReviewerSigned,
+  isAuthUserOutstandingReviewer,
+  listDesignatedReviewerLabels,
+  resolveAllDesignatedReviewerEmails,
+} from '@/lib/documentReviewers';
+import {
   isAuthUserDocumentOwner,
   resolveDocumentOwnerEmail,
 } from '@/lib/documentOwnership';
@@ -20,13 +26,22 @@ import type {
 } from '@/types';
 
 export async function resolveReviewerApproverEmails(
-  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers'>,
-): Promise<{ reviewerEmail: string; approverEmail: string; approverEmails: string[] }> {
-  const reviewerEmail = await resolveDocumentOwnerEmail(document.owner);
+  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers' | 'additionalReviewers'>,
+): Promise<{
+  reviewerEmail: string;
+  reviewerEmails: string[];
+  approverEmail: string;
+  approverEmails: string[];
+}> {
+  const reviewerEmails = await resolveAllDesignatedReviewerEmails(document);
+  const fallbackReviewer = await resolveDocumentOwnerEmail(document.owner);
+  const primaryReviewer =
+    reviewerEmails[0] ??
+    (fallbackReviewer ? (normalizeTeamEmail(fallbackReviewer) ?? fallbackReviewer) : '');
   const approverEmails = await resolveAllDesignatedApproverEmails(document);
   const approverEmail = approverEmails[0] ?? (await resolveDesignatedApproverEmail(document));
 
-  if (!reviewerEmail) {
+  if (!primaryReviewer) {
     throw new Error('Document reviewer (owner) could not be resolved');
   }
   if (!approverEmail || approverEmails.length === 0) {
@@ -34,21 +49,30 @@ export async function resolveReviewerApproverEmails(
   }
 
   return {
-    reviewerEmail: normalizeTeamEmail(reviewerEmail) ?? reviewerEmail,
+    reviewerEmail: primaryReviewer,
+    reviewerEmails: reviewerEmails.length ? reviewerEmails : [primaryReviewer],
     approverEmail: normalizeTeamEmail(approverEmail) ?? approverEmail,
     approverEmails,
   };
 }
 
 export async function buildMeetingParticipants(
-  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers' | 'createdBy'>,
-  roles: { reviewerEmail: string; approverEmail: string; approverEmails: string[] },
+  document: Pick<
+    DocumentRecord,
+    'owner' | 'approver' | 'additionalApprovers' | 'additionalReviewers' | 'createdBy'
+  >,
+  roles: {
+    reviewerEmail: string;
+    reviewerEmails: string[];
+    approverEmail: string;
+    approverEmails: string[];
+  },
 ): Promise<ApprovalMeetingParticipant[]> {
   const authorEmail = normalizeTeamEmail(document.createdBy) ?? document.createdBy.trim().toLowerCase();
   const authorUser = await findUserByEmail(authorEmail);
 
-  const reviewerUser = await findUserByEmail(roles.reviewerEmail);
-  const labels = listDesignatedApproverLabelsFromDoc(document);
+  const reviewerLabels = listDesignatedReviewerLabels(document);
+  const approverLabels = listDesignatedApproverLabelsFromDoc(document);
 
   const participants: ApprovalMeetingParticipant[] = [
     {
@@ -56,17 +80,23 @@ export async function buildMeetingParticipants(
       email: authorEmail,
       displayName: authorUser?.name ?? authorEmail,
     },
-    {
-      role: 'reviewer',
-      email: roles.reviewerEmail,
-      displayName: reviewerUser?.name ?? document.owner?.trim() ?? roles.reviewerEmail,
-    },
   ];
+
+  for (let index = 0; index < roles.reviewerEmails.length; index += 1) {
+    const reviewerEmail = roles.reviewerEmails[index];
+    const reviewerUser = await findUserByEmail(reviewerEmail);
+    const label = reviewerLabels[index] ?? document.owner?.trim() ?? reviewerEmail;
+    participants.push({
+      role: 'reviewer',
+      email: reviewerEmail,
+      displayName: reviewerUser?.name ?? label ?? reviewerEmail,
+    });
+  }
 
   for (let index = 0; index < roles.approverEmails.length; index += 1) {
     const approverEmail = roles.approverEmails[index];
     const approverUser = await findUserByEmail(approverEmail);
-    const label = labels[index] ?? getDesignatedApprover(document);
+    const label = approverLabels[index] ?? getDesignatedApprover(document);
     participants.push({
       role: 'approver',
       email: approverEmail,
@@ -116,11 +146,11 @@ export async function canAuthUserAccessApprovalMeeting(
 /** Server-side role validation against the live document (not only snapshot). */
 export async function assertUserIsDocumentReviewer(
   userEmail: string,
-  document: Pick<DocumentRecord, 'owner'>,
+  document: Pick<DocumentRecord, 'owner' | 'additionalReviewers' | 'reviewSignoffs' | 'reviewedAt'>,
 ): Promise<void> {
-  if (!(await isAuthUserDocumentOwner(userEmail, document.owner))) {
-    throw new Error('Only the assigned reviewer can act in this live approval meeting');
-  }
+  if (await isAuthUserOutstandingReviewer(userEmail, document)) return;
+  if (await isAuthUserDocumentOwner(userEmail, document.owner)) return;
+  throw new Error('Only the assigned reviewer can act in this live approval meeting');
 }
 
 export async function assertUserIsDocumentApprover(
@@ -134,6 +164,31 @@ export async function assertUserIsDocumentApprover(
 
 function normalizedMeetingEmail(email: string): string {
   return normalizeTeamEmail(email) ?? email.trim().toLowerCase();
+}
+
+/** Live meeting binding: decision reviewer and/or meeting participant reviewer. */
+export function isLiveMeetingReviewerActor(
+  userEmail: string,
+  meeting: ApprovalMeetingRecord,
+  decision: Pick<MeetingDecisionRecord, 'reviewerEmail' | 'reviewerEmails' | 'reviewSignoffs'>,
+): boolean {
+  const normalizedUser = normalizedMeetingEmail(userEmail);
+  const signoffs = decision.reviewSignoffs ?? [];
+  if (hasReviewerSigned(signoffs, normalizedUser)) return false;
+
+  const reviewerEmails =
+    decision.reviewerEmails?.length ?
+      decision.reviewerEmails.map((email) => normalizedMeetingEmail(email))
+    : [normalizedMeetingEmail(decision.reviewerEmail)];
+
+  if (reviewerEmails.includes(normalizedUser)) return true;
+
+  return meeting.participants.some(
+    (participant) =>
+      participant.role === 'reviewer' &&
+      normalizedMeetingEmail(participant.email) === normalizedUser &&
+      !hasReviewerSigned(signoffs, participant.email),
+  );
 }
 
 /** Live meeting binding: decision approver and/or meeting participant approver. */

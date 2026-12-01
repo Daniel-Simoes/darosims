@@ -190,6 +190,9 @@ export function NewDocumentView({
   const [customOwners, setCustomOwners] = useState<string[]>([]);
   const [customDepartments, setCustomDepartments] = useState<string[]>([]);
   const [approvalWorkflow, setApprovalWorkflow] = useState<ApprovalWorkflowMode>('standard');
+  const [useMultipleReviewers, setUseMultipleReviewers] = useState(false);
+  const [additionalReviewers, setAdditionalReviewers] = useState<string[]>([]);
+  const [additionalReviewerDraft, setAdditionalReviewerDraft] = useState('');
   const [useMultipleFinalApprovers, setUseMultipleFinalApprovers] = useState(false);
   const [additionalApprovers, setAdditionalApprovers] = useState<string[]>([]);
   const [additionalApproverDraft, setAdditionalApproverDraft] = useState('');
@@ -503,6 +506,10 @@ export function NewDocumentView({
             origin === 'internal'
               ? internalForm.approver.trim() || internalForm.owner.trim() || undefined
               : undefined,
+          additionalReviewers:
+            origin === 'internal' && useMultipleReviewers && additionalReviewers.length > 0
+              ? additionalReviewers
+              : undefined,
           additionalApprovers:
             origin === 'internal' && useMultipleFinalApprovers && additionalApprovers.length > 0
               ? additionalApprovers
@@ -644,88 +651,85 @@ export function NewDocumentView({
       )}
 
       <form onSubmit={handleSubmit} className="nd-form">
-        {/* Section 1: Document Structure */}
-        <section className="nd-section">
-          <div className="nd-section-head">
-            <div className="nd-section-num">1</div>
-            <div>
-              <h2 className="nd-section-title">Document Structure</h2>
-              <p className="nd-section-desc">
-                Required first step for internal documents: choose who defines document codes and names—your
-                organisation’s rules or automatic DAROS codes from type and process.
-              </p>
+        <div className="nd-setup-grid">
+          <section className="nd-section nd-setup-panel">
+            <div className="nd-section-head nd-section-head--compact">
+              <div className="nd-section-num">1</div>
+              <div>
+                <h2 className="nd-section-title">Document Structure</h2>
+                <p className="nd-section-desc">Choose who defines document codes and names.</p>
+              </div>
             </div>
-          </div>
 
-          <div className="nd-origin-cards">
-            <button
-              type="button"
-              className={`nd-origin-card ${documentStructure === 'organisation' ? 'active' : ''}`}
-              onClick={() => handleDocumentStructureChange('organisation')}
-            >
-              <span className={`nd-radio ${documentStructure === 'organisation' ? 'checked' : ''}`} />
-              <div>
-                <strong>Use my organisation&apos;s existing structure</strong>
-                <p>I already have document codes and naming conventions.</p>
-              </div>
-            </button>
-            <button
-              type="button"
-              className={`nd-origin-card ${documentStructure === 'daros' ? 'active' : ''}`}
-              onClick={() => handleDocumentStructureChange('daros')}
-            >
-              <span className={`nd-radio ${documentStructure === 'daros' ? 'checked' : ''}`} />
-              <div>
-                <strong>Create a structure with DAROS</strong>
-                <p>DAROS will generate document codes automatically based on document type and process.</p>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        {/* Section 2: Document Origin */}
-        <section className="nd-section">
-          <div className="nd-section-head">
-            <div className="nd-section-num">2</div>
-            <div>
-              <h2 className="nd-section-title">Document Origin</h2>
-              <p className="nd-section-desc">
-                Internal = your organisation creates and owns the document. External = another organisation issues it; you keep a controlled reference here.
-              </p>
+            <div className="nd-origin-cards nd-origin-cards--stacked">
+              <button
+                type="button"
+                className={`nd-origin-card ${documentStructure === 'organisation' ? 'active' : ''}`}
+                onClick={() => handleDocumentStructureChange('organisation')}
+              >
+                <span className={`nd-radio ${documentStructure === 'organisation' ? 'checked' : ''}`} />
+                <div>
+                  <strong>Use my organisation&apos;s existing structure</strong>
+                  <p>I already have document codes and naming conventions.</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                className={`nd-origin-card ${documentStructure === 'daros' ? 'active' : ''}`}
+                onClick={() => handleDocumentStructureChange('daros')}
+              >
+                <span className={`nd-radio ${documentStructure === 'daros' ? 'checked' : ''}`} />
+                <div>
+                  <strong>Create a structure with DAROS</strong>
+                  <p>DAROS will generate document codes automatically based on document type and process.</p>
+                </div>
+              </button>
             </div>
-          </div>
+          </section>
 
-          <div className="nd-origin-cards">
-            <button
-              type="button"
-              className={`nd-origin-card ${origin === 'internal' ? 'active' : ''}`}
-              onClick={() => {
-                setOrigin('internal');
-                resetFileState();
-              }}
-            >
-              <span className={`nd-radio ${origin === 'internal' ? 'checked' : ''}`} />
+          <section className="nd-section nd-setup-panel">
+            <div className="nd-section-head nd-section-head--compact">
+              <div className="nd-section-num">2</div>
               <div>
-                <strong>Internal</strong>
-                <p>Document created within the organisation.</p>
+                <h2 className="nd-section-title">Document Origin</h2>
+                <p className="nd-section-desc">
+                  Keep a controlled reference as Internal and External documents.
+                </p>
               </div>
-            </button>
-            <button
-              type="button"
-              className={`nd-origin-card ${origin === 'external' ? 'active' : ''}`}
-              onClick={() => {
-                setOrigin('external');
-                resetFileState();
-              }}
-            >
-              <span className={`nd-radio ${origin === 'external' ? 'checked' : ''}`} />
-              <div>
-                <strong>External</strong>
-                <p>Document created and controlled by an external organisation.</p>
-              </div>
-            </button>
-          </div>
-        </section>
+            </div>
+
+            <div className="nd-origin-cards nd-origin-cards--stacked">
+              <button
+                type="button"
+                className={`nd-origin-card ${origin === 'internal' ? 'active' : ''}`}
+                onClick={() => {
+                  setOrigin('internal');
+                  resetFileState();
+                }}
+              >
+                <span className={`nd-radio ${origin === 'internal' ? 'checked' : ''}`} />
+                <div>
+                  <strong>Internal</strong>
+                  <p>Document created within the organisation.</p>
+                </div>
+              </button>
+              <button
+                type="button"
+                className={`nd-origin-card ${origin === 'external' ? 'active' : ''}`}
+                onClick={() => {
+                  setOrigin('external');
+                  resetFileState();
+                }}
+              >
+                <span className={`nd-radio ${origin === 'external' ? 'checked' : ''}`} />
+                <div>
+                  <strong>External</strong>
+                  <p>Document created and controlled by an external organisation.</p>
+                </div>
+              </button>
+            </div>
+          </section>
+        </div>
 
         {/* Section 3: Document Information */}
         <section className={`nd-section ${origin === 'internal' && !documentStructure ? 'nd-section-locked' : ''}`}>
@@ -742,23 +746,14 @@ export function NewDocumentView({
           <div className="nd-info-grid">
             {/* Internal panel */}
             <div className={`nd-info-panel ${origin === 'internal' ? 'active' : 'inactive'}`}>
-              <div className="nd-info-panel-head">
+              <div className="nd-info-panel-head nd-info-panel-head--simple">
                 <h3>Document Information (Internal)</h3>
-                <span
-                  className={`nd-badge ${
-                    usesOrganisationStructure
-                      ? 'nd-badge-amber'
-                      : usesDarosStructure
-                        ? 'nd-badge-green'
-                        : 'nd-badge-blue'
-                  }`}
-                >
-                  {usesOrganisationStructure
-                    ? 'Your organisation’s codes and naming'
-                    : usesDarosStructure
-                      ? 'Auto-controlled by DAROS'
-                      : 'Select document structure first'}
-                </span>
+                {usesOrganisationStructure ? (
+                  <span className="nd-badge nd-badge-amber">Your organisation&apos;s codes and naming</span>
+                ) : null}
+                {usesDarosStructure ? (
+                  <span className="nd-badge nd-badge-green">Auto-controlled by DAROS</span>
+                ) : null}
               </div>
               <div className="nd-fields">
                 <Field label="Document Type" required helpMessage={NEW_DOCUMENT_FIELD_HELP.documentType}>
@@ -770,42 +765,54 @@ export function NewDocumentView({
                     onAddCustomOption={(label) => appendCustomOption(setCustomDocumentTypes, label)}
                   />
                 </Field>
-                <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
-                  <ProcessMenu
-                    value={internalForm.process}
-                    onChange={(v) => updateInternalField('process', v)}
-                    disabled={origin !== 'internal' || !internalDetailsEnabled}
-                    customOptions={customProcesses}
-                    onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
-                  />
-                </Field>
                 {internalDetailsEnabled ? (
-                  <Field
-                    label="Document Code"
-                    required={usesOrganisationStructure}
-                    hint={
-                      usesOrganisationStructure
-                        ? 'Enter the code from your document control system'
-                        : 'Automatically generated from document type and process'
-                    }
-                  >
-                    {usesOrganisationStructure ? (
-                      <input
-                        className="nd-input"
-                        placeholder="e.g. QMS-PR-0042"
-                        value={internalForm.documentCode}
-                        onChange={(e) => updateInternalField('documentCode', e.target.value)}
-                        disabled={origin !== 'internal'}
-                        required
+                  <div className="nd-field-row">
+                    <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
+                      <ProcessMenu
+                        value={internalForm.process}
+                        onChange={(v) => updateInternalField('process', v)}
+                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        customOptions={customProcesses}
+                        onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
                       />
-                    ) : (
-                      <div className="nd-locked-input">
-                        <input className="nd-input" value={previewCode || '—'} readOnly />
-                        <LockIcon />
-                      </div>
-                    )}
+                    </Field>
+                    <Field
+                      label="Document Code"
+                      required={usesOrganisationStructure}
+                      hint={
+                        usesOrganisationStructure
+                          ? 'Enter the code from your document control system'
+                          : 'Automatically generated from document type and process'
+                      }
+                    >
+                      {usesOrganisationStructure ? (
+                        <input
+                          className="nd-input"
+                          placeholder="e.g. QMS-PR-0042"
+                          value={internalForm.documentCode}
+                          onChange={(e) => updateInternalField('documentCode', e.target.value)}
+                          disabled={origin !== 'internal'}
+                          required
+                        />
+                      ) : (
+                        <div className="nd-locked-input">
+                          <input className="nd-input" value={previewCode || '—'} readOnly />
+                          <LockIcon />
+                        </div>
+                      )}
+                    </Field>
+                  </div>
+                ) : (
+                  <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
+                    <ProcessMenu
+                      value={internalForm.process}
+                      onChange={(v) => updateInternalField('process', v)}
+                      disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      customOptions={customProcesses}
+                      onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
+                    />
                   </Field>
-                ) : null}
+                )}
                 <Field label="Document Title" required>
                   <input
                     className="nd-input"
@@ -816,7 +823,7 @@ export function NewDocumentView({
                     required={origin === 'internal'}
                   />
                 </Field>
-                <div ref={ownerFieldRef}>
+                <div ref={ownerFieldRef} className="nd-field-row nd-field-row--people">
                   <Field
                     label="Document Owner (Reviewer)"
                     required
@@ -829,98 +836,176 @@ export function NewDocumentView({
                       options={ownerOptions}
                       customOptions={customOwners}
                       onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
-                      placeholder="Select reviewer..."
+                      placeholder="Select reviewer…"
                       disabled={origin !== 'internal' || !internalDetailsEnabled}
                     />
                   </Field>
+                  <div className="nd-field nd-field-side">
+                    <span className="nd-side-label">Multiple Reviewers</span>
+                    <label className="nd-side-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={useMultipleReviewers}
+                        onChange={(e) => {
+                          setUseMultipleReviewers(e.target.checked);
+                          if (!e.target.checked) {
+                            setAdditionalReviewers([]);
+                            setAdditionalReviewerDraft('');
+                          }
+                        }}
+                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      />
+                      <span>Require more than one person to give review</span>
+                    </label>
+                  </div>
                 </div>
-                <Field label="Final Approver" helpMessage={NEW_DOCUMENT_FIELD_HELP.finalApprover}>
-                  <OptionPickerMenu
-                    panelLabel="Final Approver"
-                    value={internalForm.approver}
-                    onChange={(value) => updateInternalField('approver', value)}
-                    options={ownerOptions}
-                    customOptions={customOwners}
-                    onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
-                    placeholder="Same as reviewer (default)"
-                    disabled={origin !== 'internal' || !internalDetailsEnabled}
-                  />
-                </Field>
-                <Field label="Multiple final approvers">
-                  <label className="nd-checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={useMultipleFinalApprovers}
-                      onChange={(e) => {
-                        setUseMultipleFinalApprovers(e.target.checked);
-                        if (!e.target.checked) {
-                          setAdditionalApprovers([]);
-                          setAdditionalApproverDraft('');
-                        }
-                      }}
+                {useMultipleReviewers ? (
+                  <div className="nd-multi-approvers">
+                    <p className="nd-multi-approvers-hint">
+                      The primary document owner above is always required as a reviewer. Add other
+                      reviewers below (each must review before final approval).
+                    </p>
+                    <ul className="nd-multi-approvers-list">
+                      {additionalReviewers.map((name, index) => (
+                        <li key={`${name}-${index}`} className="nd-multi-approvers-item">
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            className="nd-multi-approvers-remove"
+                            onClick={() =>
+                              setAdditionalReviewers((items) => items.filter((_, i) => i !== index))
+                            }
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="nd-multi-approvers-add">
+                      <OptionPickerMenu
+                        panelLabel="Additional reviewer"
+                        value={additionalReviewerDraft}
+                        onChange={setAdditionalReviewerDraft}
+                        options={ownerOptions}
+                        customOptions={customOwners}
+                        onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
+                        placeholder="Select reviewer…"
+                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      />
+                      <button
+                        type="button"
+                        className="nd-btn nd-btn-outline"
+                        disabled={!additionalReviewerDraft.trim()}
+                        onClick={() => {
+                          const next = additionalReviewerDraft.trim();
+                          if (!next) return;
+                          const primary = internalForm.owner.trim();
+                          if (
+                            next.toLowerCase() === primary.toLowerCase() ||
+                            additionalReviewers.some((item) => item.toLowerCase() === next.toLowerCase())
+                          ) {
+                            showError('This person is already listed as a reviewer.');
+                            return;
+                          }
+                          setAdditionalReviewers((items) => [...items, next]);
+                          setAdditionalReviewerDraft('');
+                        }}
+                      >
+                        Add reviewer
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+                <div className="nd-field-row nd-field-row--people">
+                  <Field label="Final Approver" helpMessage={NEW_DOCUMENT_FIELD_HELP.finalApprover}>
+                    <OptionPickerMenu
+                      panelLabel="Final Approver"
+                      value={internalForm.approver}
+                      onChange={(value) => updateInternalField('approver', value)}
+                      options={ownerOptions}
+                      customOptions={customOwners}
+                      onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
+                      placeholder="Same as reviewer (default)"
                       disabled={origin !== 'internal' || !internalDetailsEnabled}
                     />
-                    <span>Require more than one person to give final approval</span>
-                  </label>
-                  {useMultipleFinalApprovers ? (
-                    <div className="nd-multi-approvers">
-                      <p className="nd-multi-approvers-hint">
-                        The primary final approver above is always required. Add other approvers below
-                        (each must approve before the document becomes Active).
-                      </p>
-                      <ul className="nd-multi-approvers-list">
-                        {additionalApprovers.map((name, index) => (
-                          <li key={`${name}-${index}`} className="nd-multi-approvers-item">
-                            <span>{name}</span>
-                            <button
-                              type="button"
-                              className="nd-multi-approvers-remove"
-                              onClick={() =>
-                                setAdditionalApprovers((items) => items.filter((_, i) => i !== index))
-                              }
-                            >
-                              Remove
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="nd-multi-approvers-add">
-                        <OptionPickerMenu
-                          panelLabel="Additional final approver"
-                          value={additionalApproverDraft}
-                          onChange={setAdditionalApproverDraft}
-                          options={ownerOptions}
-                          customOptions={customOwners}
-                          onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
-                          placeholder="Select approver…"
-                          disabled={origin !== 'internal' || !internalDetailsEnabled}
-                        />
-                        <button
-                          type="button"
-                          className="nd-btn nd-btn-outline"
-                          disabled={!additionalApproverDraft.trim()}
-                          onClick={() => {
-                            const next = additionalApproverDraft.trim();
-                            if (!next) return;
-                            const primary =
-                              internalForm.approver.trim() || internalForm.owner.trim();
-                            if (
-                              next.toLowerCase() === primary.toLowerCase() ||
-                              additionalApprovers.some((item) => item.toLowerCase() === next.toLowerCase())
-                            ) {
-                              showError('This person is already listed as a final approver.');
-                              return;
-                            }
-                            setAdditionalApprovers((items) => [...items, next]);
+                  </Field>
+                  <div className="nd-field nd-field-side">
+                    <span className="nd-side-label">Multiple approvers</span>
+                    <label className="nd-side-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={useMultipleFinalApprovers}
+                        onChange={(e) => {
+                          setUseMultipleFinalApprovers(e.target.checked);
+                          if (!e.target.checked) {
+                            setAdditionalApprovers([]);
                             setAdditionalApproverDraft('');
-                          }}
-                        >
-                          Add approver
-                        </button>
-                      </div>
+                          }
+                        }}
+                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      />
+                      <span>Require more than one person to give approval</span>
+                    </label>
+                  </div>
+                </div>
+                {useMultipleFinalApprovers ? (
+                  <div className="nd-multi-approvers">
+                    <p className="nd-multi-approvers-hint">
+                      The primary final approver above is always required. Add other approvers below
+                      (each must approve before the document becomes Active).
+                    </p>
+                    <ul className="nd-multi-approvers-list">
+                      {additionalApprovers.map((name, index) => (
+                        <li key={`${name}-${index}`} className="nd-multi-approvers-item">
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            className="nd-multi-approvers-remove"
+                            onClick={() =>
+                              setAdditionalApprovers((items) => items.filter((_, i) => i !== index))
+                            }
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="nd-multi-approvers-add">
+                      <OptionPickerMenu
+                        panelLabel="Additional final approver"
+                        value={additionalApproverDraft}
+                        onChange={setAdditionalApproverDraft}
+                        options={ownerOptions}
+                        customOptions={customOwners}
+                        onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
+                        placeholder="Select approver…"
+                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      />
+                      <button
+                        type="button"
+                        className="nd-btn nd-btn-outline"
+                        disabled={!additionalApproverDraft.trim()}
+                        onClick={() => {
+                          const next = additionalApproverDraft.trim();
+                          if (!next) return;
+                          const primary =
+                            internalForm.approver.trim() || internalForm.owner.trim();
+                          if (
+                            next.toLowerCase() === primary.toLowerCase() ||
+                            additionalApprovers.some((item) => item.toLowerCase() === next.toLowerCase())
+                          ) {
+                            showError('This person is already listed as a final approver.');
+                            return;
+                          }
+                          setAdditionalApprovers((items) => [...items, next]);
+                          setAdditionalApproverDraft('');
+                        }}
+                      >
+                        Add approver
+                      </button>
                     </div>
-                  ) : null}
-                </Field>
+                  </div>
+                ) : null}
                 <NewDocumentApprovalWorkflowFields
                   disabled={origin !== 'internal' || !internalDetailsEnabled}
                   workflow={approvalWorkflow}
@@ -943,9 +1028,11 @@ export function NewDocumentView({
 
             {/* External panel */}
             <div className={`nd-info-panel ${origin === 'external' ? 'active' : 'inactive'}`}>
-              <div className="nd-info-panel-head">
+              <div className="nd-info-panel-head nd-info-panel-head--simple">
                 <h3>Document Information (External)</h3>
-                <span className="nd-badge nd-badge-blue">Control reference only</span>
+                {documentStructure ? (
+                  <span className="nd-badge nd-badge-blue">Control reference only</span>
+                ) : null}
               </div>
               <div className="nd-fields">
                 <Field label="Document Type" required helpMessage={NEW_DOCUMENT_FIELD_HELP.documentType}>

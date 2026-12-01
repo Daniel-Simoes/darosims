@@ -16,6 +16,10 @@ import {
   isPendingDocumentReview,
   isUserDesignatedApprover,
 } from '../../../lib/documents/documentApprovalWorkflow';
+import {
+  formatReviewersSummary,
+  isUserOutstandingReviewer,
+} from '../../../lib/documents/multiReviewerWorkflow';
 import { useTeamUsers } from '../../../context/TeamUsersContext';
 import { DocumentDetailSkeleton } from '../../../components/common/skeletons/DashboardSkeletons';
 import { getCachedData } from '../../../lib/data/clientDataCache';
@@ -494,16 +498,22 @@ export function DocumentDetailView({
 
   async function handleReview() {
     if (!document || !isPendingDocumentReview(document)) return;
-    if (!isDocumentOwnerSameAsUser(user, document.owner)) return;
+    if (!isUserOutstandingReviewer(user, document, teamUsers) && !isDocumentOwnerSameAsUser(user, document.owner)) {
+      return;
+    }
 
     setIsSaving(true);
 
     try {
       let message = 'Review complete.';
       await runWithMinDuration(async () => {
-        const { document: updated } = await api.reviewDocument(documentId);
+        const { document: updated, reviewComplete } = await api.reviewDocument(documentId);
         setDocument(updated);
         setForm(documentToForm(updated));
+        if (reviewComplete === false) {
+          message = 'Your review was recorded. Waiting for the other reviewers.';
+          return;
+        }
         const approverLabel = getDesignatedApprover(updated);
         const isFinalApprover = isUserDesignatedApprover(user, updated, teamUsers);
         message = isFinalApprover
@@ -523,7 +533,13 @@ export function DocumentDetailView({
 
     const pendingReview = isPendingDocumentReview(document);
     const pendingFinal = isPendingDocumentApproval(document);
-    if (pendingReview && !isDocumentOwnerSameAsUser(user, document.owner)) return;
+    if (
+      pendingReview &&
+      !isUserOutstandingReviewer(user, document, teamUsers) &&
+      !isDocumentOwnerSameAsUser(user, document.owner)
+    ) {
+      return;
+    }
     if (pendingFinal && !isUserDesignatedApprover(user, document, teamUsers)) return;
     if (!pendingReview && !pendingFinal) return;
 
@@ -718,7 +734,10 @@ export function DocumentDetailView({
   const isAssignedOwner = isDocumentOwnerSameAsUser(user, document.owner);
   const pendingReview = isPendingDocumentReview(document);
   const pendingFinalApproval = isPendingDocumentApproval(document);
-  const canReviewPending = pendingReview && canApprove && isAssignedOwner;
+  const canReviewPending =
+    pendingReview &&
+    canApprove &&
+    (isUserOutstandingReviewer(user, document, teamUsers) || isAssignedOwner);
   const canFinalApprove =
     pendingFinalApproval && canApprove && isUserDesignatedApprover(user, document, teamUsers);
   const workflowStatusLabel = getDocumentStatusLabel(document);
@@ -1012,7 +1031,16 @@ export function DocumentDetailView({
 
               <section className="dd-card">
                 <h3 className="dd-card-title">Control & Approval</h3>
-                <InfoRow label="Document Owner (Reviewer)" value={document.owner} />
+                <InfoRow
+                  label="Document Owner (Reviewer)"
+                  value={formatReviewersSummary(document)}
+                />
+                {pendingReview && (document.reviewSignoffs?.length ?? 0) > 0 ? (
+                  <InfoRow
+                    label="Reviews recorded"
+                    value={document.reviewSignoffs?.map((item) => item.name || item.email).join('; ')}
+                  />
+                ) : null}
                 <InfoRow
                   label="Final Approver"
                   value={getDesignatedApprover(document) || document.owner}

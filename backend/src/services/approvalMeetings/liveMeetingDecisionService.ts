@@ -9,7 +9,6 @@ import {
 import { buildDocumentContentFingerprint } from '@/lib/approvalMeetings/documentContentFingerprint';
 import {
   getDocumentById,
-  markDocumentReviewed,
   rejectDocumentForApproval,
   submitDocumentForApproval,
   updateDocument,
@@ -23,6 +22,7 @@ import {
   shouldNotifyUser,
 } from '@/lib/documentWorkflowNotifications';
 import { recordApprovalSignoff } from '@/services/documents/recordApprovalSignoff';
+import { recordReviewSignoff } from '@/services/documents/recordReviewSignoff';
 import { resolveAllDesignatedApproverEmails } from '@/lib/documentApprovers';
 import type {
   ApprovalMeetingRecord,
@@ -33,6 +33,7 @@ import {
   assertUserIsDocumentReviewer,
   canAuthUserAccessApprovalMeeting,
   isLiveMeetingApproverActor,
+  isLiveMeetingReviewerActor,
 } from './approvalMeetingAuthorization';
 import { transitionMeetingStatus } from './approvalMeetingService';
 
@@ -141,75 +142,95 @@ export async function recordLiveMeetingReview(
   meetingId: string,
   auth: AuthActor,
 ): Promise<{ meeting: ApprovalMeetingRecord; decision: MeetingDecisionRecord; document: DocumentRecord }> {
-  const { meeting, document } = await loadMeetingContext(meetingId, auth);
+  const { meeting, document, decision: initialDecision } = await loadMeetingContext(meetingId, auth);
+  if (!isLiveMeetingReviewerActor(auth.email, meeting, initialDecision)) {
+    throw new Error('Only the assigned reviewer for this meeting can mark the document as reviewed');
+  }
   await assertUserIsDocumentReviewer(auth.email, document);
 
-  const reviewerEmail = normalizedEmail(auth.email);
-  if (normalizedEmail(document.owner) !== reviewerEmail) {
-    const decision = await findMeetingDecisionByMeetingId(meetingId);
-    if (decision && normalizedEmail(decision.reviewerEmail) !== reviewerEmail) {
-      throw new Error('Only the assigned reviewer for this meeting can mark the document as reviewed');
-    }
-  }
-
   let workingDoc = await ensureDocumentSubmittedForLive(document, meeting.createdBy);
-  workingDoc = await markDocumentReviewed(workingDoc.id, auth.email);
+  const { document: afterSignoff, reviewComplete } = await recordReviewSignoff(workingDoc.id, auth);
+  workingDoc = afterSignoff;
 
+  const reviewerEmail = normalizedEmail(auth.email);
+  const signoffs = workingDoc.reviewSignoffs ?? [];
   const approverEmails = await resolveAllDesignatedApproverEmails(workingDoc);
   const approverEmail = approverEmails[0] ?? (await resolveDesignatedApproverEmail(workingDoc));
-  const decision = await transitionMeetingDecisionRecord(meetingId, 'pending', (current) => ({
-    ...current,
-    status: 'reviewed',
-    reviewedAt: new Date().toISOString(),
-    reviewedBy: reviewerEmail,
-  }));
 
-  await createDocumentEvent({
-    documentId: workingDoc.id,
-    type: 'reviewed',
-    actorEmail: auth.email,
-    actorName: auth.name,
-    metadata: liveMeetingAuditMetadata(meeting, {
-      meetingDecisionId: decision.id,
-      recipientEmail: approverEmail ?? undefined,
-    }),
-  });
+  let decision: MeetingDecisionRecord;
+  if (reviewComplete) {
+    const reviewedAt = new Date().toISOString();
+    decision = await transitionMeetingDecisionRecord(meetingId, 'pending', (current) => ({
+      ...current,
+      status: 'reviewed',
+      reviewedAt,
+      reviewedBy: workingDoc.reviewedBy ?? reviewerEmail,
+      reviewSignoffs: undefined,
+    }));
 
-  await createDocumentEvent({
-    documentId: workingDoc.id,
-    type: 'approval_meeting_reviewed',
-    actorEmail: auth.email,
-    actorName: auth.name,
-    metadata: {
-      approvalMeetingId: meeting.id,
-      meetingDecisionId: decision.id,
-    },
-  });
-
-  const selfService = await isSelfServiceDocumentWorkflow(workingDoc);
-
-  for (const recipient of approverEmails) {
-    if (!recipient || selfService || !shouldNotifyUser(recipient, auth.email)) continue;
-    await createNotification({
-      recipientEmail: recipient,
+    await createDocumentEvent({
       documentId: workingDoc.id,
-      type: 'approval_request',
-      title: 'Document ready for approval',
+      type: 'reviewed',
+      actorEmail: auth.email,
       actorName: auth.name,
-      message: `${auth.name} reviewed "${workingDoc.title}" in Daros Live and sent it to you for final approval.`,
-      approvalMeetingId: meeting.id,
+      metadata: liveMeetingAuditMetadata(meeting, {
+        meetingDecisionId: decision.id,
+        recipientEmail: approverEmail ?? undefined,
+      }),
     });
-  }
 
-  if (workingDoc.createdBy && !selfService && shouldNotifyUser(workingDoc.createdBy, auth.email)) {
-    await createNotification({
-      recipientEmail: workingDoc.createdBy,
+    await createDocumentEvent({
       documentId: workingDoc.id,
-      type: 'document_reviewed',
-      title: 'Document reviewed',
+      type: 'approval_meeting_reviewed',
+      actorEmail: auth.email,
       actorName: auth.name,
-      message: `${auth.name} reviewed your document "${workingDoc.title}" during the live session.`,
-      approvalMeetingId: meeting.id,
+      metadata: {
+        approvalMeetingId: meeting.id,
+        meetingDecisionId: decision.id,
+      },
+    });
+
+    const selfService = await isSelfServiceDocumentWorkflow(workingDoc);
+
+    for (const recipient of approverEmails) {
+      if (!recipient || selfService || !shouldNotifyUser(recipient, auth.email)) continue;
+      await createNotification({
+        recipientEmail: recipient,
+        documentId: workingDoc.id,
+        type: 'approval_request',
+        title: 'Document ready for approval',
+        actorName: auth.name,
+        message: `${auth.name} reviewed "${workingDoc.title}" in Daros Live and sent it to you for final approval.`,
+        approvalMeetingId: meeting.id,
+      });
+    }
+
+    if (workingDoc.createdBy && !selfService && shouldNotifyUser(workingDoc.createdBy, auth.email)) {
+      await createNotification({
+        recipientEmail: workingDoc.createdBy,
+        documentId: workingDoc.id,
+        type: 'document_reviewed',
+        title: 'Document reviewed',
+        actorName: auth.name,
+        message: `${auth.name} reviewed your document "${workingDoc.title}" during the live session.`,
+        approvalMeetingId: meeting.id,
+      });
+    }
+  } else {
+    decision = await transitionMeetingDecisionRecord(meetingId, 'pending', (current) => ({
+      ...current,
+      reviewSignoffs: signoffs,
+    }));
+
+    await createDocumentEvent({
+      documentId: workingDoc.id,
+      type: 'reviewed',
+      actorEmail: auth.email,
+      actorName: auth.name,
+      metadata: liveMeetingAuditMetadata(meeting, {
+        meetingDecisionId: decision.id,
+        partial: 'true',
+      }),
     });
   }
 
