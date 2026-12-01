@@ -4,6 +4,7 @@ import type { DocumentType } from '../../../data/documentTypes';
 import { documentTypeBadgeClass } from '../../../data/documentRegister';
 import {
   getDocumentStatusLabel,
+  isExternalDraftDocument,
   isInternalDraftDocument,
   isRejectedDocument,
 } from '../../../lib/documentStatus';
@@ -573,9 +574,19 @@ export function DocumentDetailView({
         setIsEditing(false);
         onSubmittedForApproval?.();
       });
-      showSuccess('Document submitted for review.');
+      showSuccess(
+        document.documentOrigin === 'External'
+          ? 'External reference submitted for approval.'
+          : 'Document submitted for review.',
+      );
     } catch (err) {
-      showError(err instanceof Error ? err.message : 'Failed to submit document for review');
+      showError(
+        err instanceof Error
+          ? err.message
+          : document.documentOrigin === 'External'
+            ? 'Failed to submit for approval'
+            : 'Failed to submit document for review',
+      );
     } finally {
       setIsSaving(false);
     }
@@ -731,6 +742,7 @@ export function DocumentDetailView({
 
   const isExternal = document.documentOrigin === 'External';
   const isDraftInternal = isInternalDraftDocument(document);
+  const isDraftExternal = isExternalDraftDocument(document);
   const isAssignedOwner = isDocumentOwnerSameAsUser(user, document.owner);
   const pendingReview = isPendingDocumentReview(document);
   const pendingFinalApproval = isPendingDocumentApproval(document);
@@ -745,7 +757,7 @@ export function DocumentDetailView({
   const isCreator =
     (user?.email?.toLowerCase() ?? '') === (document.createdBy?.toLowerCase() ?? '');
   const isRejected = isRejectedDocument(document);
-  const canReviseRejected = isRejected && isCreator && isDraftInternal;
+  const canReviseRejected = isRejected && isCreator && (isDraftInternal || isDraftExternal);
   const openRevision = hasOpenDocumentRevision(document);
   const isRevisionStarter =
     (user?.email?.trim().toLowerCase() ?? '') === (document.revisionStartedBy?.trim().toLowerCase() ?? '');
@@ -760,13 +772,18 @@ export function DocumentDetailView({
     openRevision && isDraftInternal && !document.submittedAt && !isRejected && isRevisionStarter;
   const canSubmitNewDocument =
     !openRevision && isDraftInternal && !document.submittedAt && isCreator && !isRejected;
-  const canSubmitForReview = canSubmitNewDocument || canSubmitOpenRevision;
+  const canSubmitExternalDraft =
+    isDraftExternal && !document.submittedAt && isCreator && !isRejected;
+  const canSubmitForApproval =
+    canSubmitNewDocument || canSubmitOpenRevision || canSubmitExternalDraft;
+  const submitPrimaryLabel = isExternal ? 'Submit for Approval' : 'Submit for Review';
   const canDelete = canUserDeleteDocument(user, document);
   const showDeleteButton = canDelete && !pendingReview && !pendingFinalApproval;
   const canArchive = canUserArchiveDocument(user, document);
   const showArchiveButton = canArchive && !pendingReview && !pendingFinalApproval;
   const canEditDocument = canUserEditDocument(user, document);
-  const canReplaceDocumentFile = canEditDocument && isDraftInternal && !isExternal;
+  const canReplaceDocumentFile =
+    canEditDocument && (isDraftInternal || isDraftExternal) && !openRevision;
   const lockInternalVersion =
     usesDarosCode &&
     (openRevision || (Boolean(document.submittedAt) && !isRejected));
@@ -855,7 +872,7 @@ export function DocumentDetailView({
                   Back to Document Control
                 </button>
               ) : null}
-              {canSubmitForReview ? (
+              {canSubmitForApproval ? (
                 <button
                   type="button"
                   className="dd-btn dd-btn-primary"
@@ -867,7 +884,7 @@ export function DocumentDetailView({
                       : undefined
                   }
                 >
-                  {isSaving ? 'Submitting...' : 'Submit for Review'}
+                  {isSaving ? 'Submitting...' : submitPrimaryLabel}
                 </button>
               ) : null}
               {canStartVersionUpdate ? (
@@ -948,7 +965,7 @@ export function DocumentDetailView({
 
       {showWorkflowStepper ? <DocumentWorkflowStepper document={document} /> : null}
 
-      {document.documentOrigin !== 'External' && document.status !== 'Active' ? (
+      {(isDraftInternal || isDraftExternal) && document.status !== 'Active' ? (
         <DocumentLiveMeetingsPanel documentId={documentId} canJoin />
       ) : null}
 
@@ -1031,10 +1048,9 @@ export function DocumentDetailView({
 
               <section className="dd-card">
                 <h3 className="dd-card-title">Control & Approval</h3>
-                <InfoRow
-                  label="Document Owner (Reviewer)"
-                  value={formatReviewersSummary(document)}
-                />
+                {!isExternal ? (
+                  <InfoRow label="Document Owner (Reviewer)" value={formatReviewersSummary(document)} />
+                ) : null}
                 {pendingReview && (document.reviewSignoffs?.length ?? 0) > 0 ? (
                   <InfoRow
                     label="Reviews recorded"
@@ -1061,7 +1077,11 @@ export function DocumentDetailView({
                     )
                   }
                 />
-                <InfoRow label="Reviewed By" value={reviewedByLabel} />
+                {!isExternal ? (
+                  <InfoRow label="Reviewed By" value={reviewedByLabel} />
+                ) : (
+                  <InfoRow label="Reviewed By" value="Not required (external reference)" />
+                )}
                 <InfoRow label="Approved By" value={approvedByDisplay} />
                 <InfoRow label="Department" value={document.department} />
                 <InfoRow label="Effective Date" value={document.effectiveDate} />

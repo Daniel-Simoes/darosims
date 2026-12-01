@@ -3,6 +3,7 @@ import { buildLiveKitRoomName, isLiveKitConfigured } from '@/config/livekit';
 import { ensureLiveKitRoomForMeeting } from '@/services/livekit/livekitRoomService';
 import { buildDocumentContentFingerprint } from '@/lib/approvalMeetings/documentContentFingerprint';
 import { getDocumentById, submitDocumentForApproval, updateDocument } from '@/lib/documents';
+import { EXTERNAL_REVIEW_SKIP_LABEL, isExternalControlDocument } from '@/lib/documentOrigin';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import {
   findApprovalMeetingByClientSubmissionKey,
@@ -60,9 +61,6 @@ async function loadDocumentForMeeting(documentId: string): Promise<DocumentRecor
   const document = await getDocumentById(documentId);
   if (!document) {
     throw new Error('Document not found');
-  }
-  if (document.documentOrigin === 'External') {
-    throw new Error('Live approval meetings are only available for internal documents');
   }
   return document;
 }
@@ -134,8 +132,11 @@ export async function createApprovalMeeting(
   const document = await loadDocumentForMeeting(input.documentId.trim());
   assertAuthorCanSchedule(auth.email, document);
 
-  if (!document.owner?.trim()) {
+  if (document.documentOrigin !== 'External' && !document.owner?.trim()) {
     throw new Error('Document reviewer (owner) must be assigned before scheduling a meeting');
+  }
+  if (document.documentOrigin === 'External' && !document.approver?.trim()) {
+    throw new Error('Final approver must be assigned before scheduling a live approval meeting');
   }
 
   const title = input.title?.trim();
@@ -174,18 +175,25 @@ export async function createApprovalMeeting(
     participants: await buildMeetingParticipants(document, roles),
   };
 
+  const externalApprovalOnly = isExternalControlDocument(document);
   const decision: MeetingDecisionRecord = {
     id: crypto.randomUUID(),
     meetingId,
     documentId: document.id,
     documentVersion: version,
-    status: 'pending',
+    status: externalApprovalOnly ? 'reviewed' : 'pending',
     reviewerEmail: roles.reviewerEmail,
     reviewerEmails: roles.reviewerEmails,
     approverEmail: roles.approverEmail,
     approverEmails: roles.approverEmails,
     reviewSignoffs: [],
     approvalSignoffs: [],
+    ...(externalApprovalOnly
+      ? {
+          reviewedAt: now,
+          reviewedBy: EXTERNAL_REVIEW_SKIP_LABEL,
+        }
+      : {}),
     createdAt: now,
     updatedAt: now,
   };

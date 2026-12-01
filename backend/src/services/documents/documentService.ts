@@ -12,6 +12,7 @@ import { deleteAllDocumentFiles } from '@/repositories/storage/fileStorageReposi
 import { filterDocumentsForViewer } from '@/lib/documentVisibility';
 import { isAuthUserInvolvedInOpenRevision } from '@/lib/documentPublishedBaseline';
 import { getNextDocumentVersion } from '@/lib/documentVersionRevision';
+import { EXTERNAL_REVIEW_SKIP_LABEL, isExternalControlDocument } from '@/lib/documentOrigin';
 import { findUserByEmail } from '@/repositories/users/userRepository';
 import type { CreateDocumentInput, DocumentRecord, UpdateDocumentInput } from '@/types';
 
@@ -199,7 +200,7 @@ export async function createDocument(
     owner: input.owner ?? createdBy,
     effectiveDate: input.effectiveDate ?? new Date().toISOString().slice(0, 10),
     nextReviewDate: input.nextReviewDate ?? '',
-    status: input.status ?? (isExternal ? 'Active' : 'Draft'),
+    status: input.status ?? 'Draft',
     documentOrigin: input.documentOrigin,
     externalRef: input.externalRef,
     externalVersion: input.externalVersion,
@@ -217,6 +218,7 @@ export async function createDocument(
     retentionNotes: input.retentionNotes,
     disposition: input.disposition,
     comments: input.comments,
+    approvalWorkflow: input.approvalWorkflow,
     createdAt: new Date().toISOString(),
     createdBy,
   };
@@ -237,9 +239,7 @@ export async function submitDocumentForApproval(
   }
 
   const existing = documents[index];
-  if (existing.documentOrigin === 'External') {
-    throw new Error('External documents cannot be submitted for approval');
-  }
+  const isExternal = isExternalControlDocument(existing);
   if (existing.status !== 'Draft') {
     throw new Error('Only draft documents can be submitted for approval');
   }
@@ -301,18 +301,28 @@ export async function submitDocumentForApproval(
     return updated;
   }
 
+  const now = new Date().toISOString();
   const updated: DocumentRecord = {
     ...existing,
-    submittedAt: new Date().toISOString(),
+    submittedAt: now,
     lastSubmittedBy: submittedByEmail.trim().toLowerCase(),
-    reviewedAt: undefined,
-    reviewedBy: undefined,
-    reviewSignoffs: undefined,
-    approvalSignoffs: undefined,
-    rejectionReason: undefined,
-    rejectedAt: undefined,
-    rejectedBy: undefined,
   };
+
+  if (isExternal) {
+    updated.reviewedAt = now;
+    updated.reviewedBy = EXTERNAL_REVIEW_SKIP_LABEL;
+    updated.reviewSignoffs = undefined;
+  } else {
+    updated.reviewedAt = undefined;
+    updated.reviewedBy = undefined;
+    updated.reviewSignoffs = undefined;
+  }
+
+  updated.approvalSignoffs = undefined;
+  updated.rejectionReason = undefined;
+  updated.rejectedAt = undefined;
+  updated.rejectedBy = undefined;
+
   documents[index] = updated;
   await writeAllDocuments(documents);
   return updated;
@@ -330,9 +340,6 @@ export async function rejectDocumentForApproval(
   }
 
   const existing = documents[index];
-  if (existing.documentOrigin === 'External') {
-    throw new Error('External documents cannot be rejected for approval');
-  }
   if (existing.status !== 'Draft') {
     throw new Error('Only draft documents can be rejected');
   }

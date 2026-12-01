@@ -14,6 +14,8 @@ interface NewDocumentApprovalWorkflowFieldsProps {
   meetingTime: string;
   onMeetingTimeChange: (value: string) => void;
   documentTitle: string;
+  /** External references skip the review step — copy reflects approval-only flow. */
+  approvalOnly?: boolean;
 }
 
 export function NewDocumentApprovalWorkflowFields({
@@ -29,6 +31,7 @@ export function NewDocumentApprovalWorkflowFields({
   meetingTime,
   onMeetingTimeChange,
   documentTitle,
+  approvalOnly = false,
 }: NewDocumentApprovalWorkflowFieldsProps) {
   return (
     <div className="live-cycle-section live-cycle-workflow-section">
@@ -45,7 +48,11 @@ export function NewDocumentApprovalWorkflowFields({
           />
           <span>
             <strong>Standard Approval</strong>
-            <small>Submit for review, then approver acts asynchronously.</small>
+            <small>
+              {approvalOnly
+                ? 'Submit for approval, then approver acts asynchronously.'
+                : 'Submit for review, then approver acts asynchronously.'}
+            </small>
           </span>
         </label>
         <label className={`live-cycle-workflow-card${workflow === 'live' ? ' active' : ''}`}>
@@ -59,7 +66,11 @@ export function NewDocumentApprovalWorkflowFields({
           />
           <span>
             <strong>Live Approval</strong>
-            <small>Schedule a Daros Live session with reviewer and approver.</small>
+            <small>
+              {approvalOnly
+                ? 'Schedule a Daros Live session with the approver(s).'
+                : 'Schedule a Daros Live session with reviewer and approver.'}
+            </small>
           </span>
         </label>
       </div>

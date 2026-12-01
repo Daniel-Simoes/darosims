@@ -7,6 +7,7 @@ import {
 } from '@/lib/documentApproval';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import { isDocumentApprover } from '@/lib/users';
+import { isExternalControlDocument } from '@/lib/documentOrigin';
 import { ensureSupersededVersionArchived } from '@/services/documents/documentArchiveService';
 
 function normalizedActorEmail(email: string): string {
@@ -29,9 +30,6 @@ export async function finalizeDocumentApproval(
   const existing = await getDocumentById(documentId);
   if (!existing) {
     throw new Error('Document not found');
-  }
-  if (existing.documentOrigin === 'External') {
-    throw new Error('External documents cannot be approved through this workflow');
   }
   if (existing.status !== 'Draft') {
     throw new Error('Only draft documents can be approved');
@@ -71,7 +69,9 @@ export async function finalizeDocumentApproval(
     reviewedAt: undefined,
     reviewedBy: undefined,
     effectiveDate: new Date().toISOString().slice(0, 10),
-    version: Math.max(Number(existing.revisionTargetVersion ?? existing.version) || 0, 1),
+    version: isExternalControlDocument(existing)
+      ? existing.version
+      : Math.max(Number(existing.revisionTargetVersion ?? existing.version) || 0, 1),
     fileFormat: existing.fileFormat,
     fileName: existing.fileName,
   };

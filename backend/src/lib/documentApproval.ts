@@ -7,6 +7,7 @@ import {
 } from '@/lib/documentApprovers';
 import { listDesignatedReviewerLabels } from '@/lib/documentReviewers';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
+import { isExternalControlDocument } from '@/lib/documentOrigin';
 import type { DocumentRecord } from '@/types';
 
 export function getDesignatedApprover(document: Pick<DocumentRecord, 'approver' | 'owner'>): string {
@@ -26,9 +27,16 @@ export async function resolveDesignatedApproverEmail(
 export function isPendingDocumentReview(
   document: Pick<
     DocumentRecord,
-    'status' | 'submittedAt' | 'reviewedAt' | 'owner' | 'additionalReviewers' | 'reviewSignoffs'
+    | 'status'
+    | 'submittedAt'
+    | 'reviewedAt'
+    | 'owner'
+    | 'additionalReviewers'
+    | 'reviewSignoffs'
+    | 'documentOrigin'
   >,
 ): boolean {
+  if (isExternalControlDocument(document)) return false;
   if (document.status !== 'Draft' || !document.submittedAt || document.reviewedAt) return false;
   const requiredCount = Math.max(listDesignatedReviewerLabels(document).length, 1);
   return (document.reviewSignoffs ?? []).length < requiredCount;

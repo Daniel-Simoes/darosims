@@ -14,6 +14,7 @@ import {
   updateDocument,
 } from '@/lib/documents';
 import { resolveDesignatedApproverEmail } from '@/lib/documentApproval';
+import { isExternalControlDocument } from '@/lib/documentOrigin';
 import { createDocumentEvent } from '@/lib/documentEvents';
 import { createNotification } from '@/lib/notifications';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
@@ -123,7 +124,7 @@ async function ensureDocumentSubmittedForLive(document: DocumentRecord, submitte
     return document;
   }
   if (document.approvalWorkflow !== 'live') {
-    throw new Error('Document must be submitted for review before live decisions');
+    throw new Error('Document must be submitted for approval before live decisions');
   }
   return submitDocumentForApproval(document.id, submitterEmail);
 }
@@ -143,6 +144,9 @@ export async function recordLiveMeetingReview(
   auth: AuthActor,
 ): Promise<{ meeting: ApprovalMeetingRecord; decision: MeetingDecisionRecord; document: DocumentRecord }> {
   const { meeting, document, decision: initialDecision } = await loadMeetingContext(meetingId, auth);
+  if (isExternalControlDocument(document)) {
+    throw new Error('External references do not require a live review step');
+  }
   if (!isLiveMeetingReviewerActor(auth.email, meeting, initialDecision)) {
     throw new Error('Only the assigned reviewer for this meeting can mark the document as reviewed');
   }

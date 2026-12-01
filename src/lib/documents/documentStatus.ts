@@ -7,6 +7,12 @@ export function isInternalDraftDocument(document: DocumentStatusInput): boolean 
   return document.documentOrigin !== 'External' && document.status === 'Draft';
 }
 
+export function isExternalDraftDocument(
+  document: Pick<DocumentRecord, 'documentOrigin' | 'status'>,
+): boolean {
+  return document.documentOrigin === 'External' && document.status === 'Draft';
+}
+
 /** Draft submitted and waiting for document owner (reviewer) action. */
 export function isPendingApprovalDocument(document: DocumentStatusInput): boolean {
   return document.status === 'Draft' && Boolean(document.submittedAt) && !document.reviewedAt;

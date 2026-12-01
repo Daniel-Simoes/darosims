@@ -1,14 +1,7 @@
 import { requireAuth, jsonResponse, corsHeaders } from '@/lib/auth';
 import { getDocumentById, submitDocumentForApproval } from '@/lib/documents';
-import { createDocumentEvent, getLatestSubmissionType } from '@/lib/documentEvents';
-import { createNotification } from '@/lib/notifications';
-import { resolveAllDesignatedReviewerEmails } from '@/lib/documentReviewers';
 import { canAuthUserViewDocument } from '@/lib/documentVisibility';
-import { normalizeTeamEmail } from '@/lib/legacyEmails';
-import {
-  isSelfServiceDocumentWorkflow,
-  shouldNotifyUser,
-} from '@/lib/documentWorkflowNotifications';
+import { recordDocumentSubmissionSideEffects } from '@/services/documents/documentSubmissionSideEffects';
 
 export async function OPTIONS() {
   return new Response(null, { status: 204, headers: corsHeaders() });
@@ -36,34 +29,7 @@ export async function POST(
     }
 
     const document = await submitDocumentForApproval(id, auth.email);
-    const submissionType = await getLatestSubmissionType(id);
-    const reviewerEmails = (await resolveAllDesignatedReviewerEmails(document)).map(
-      (email) => normalizeTeamEmail(email) ?? email,
-    );
-
-    await createDocumentEvent({
-      documentId: document.id,
-      type: submissionType,
-      actorEmail: auth.email,
-      actorName: auth.name,
-      metadata: reviewerEmails[0] ? { recipientEmail: reviewerEmails[0] } : undefined,
-    });
-    const selfService = await isSelfServiceDocumentWorkflow(document);
-
-    const isResubmit = submissionType === 'resubmitted';
-    for (const reviewerEmail of reviewerEmails) {
-      if (!reviewerEmail || selfService || !shouldNotifyUser(reviewerEmail, auth.email)) continue;
-      await createNotification({
-        recipientEmail: reviewerEmail,
-        documentId: document.id,
-        type: 'review_request',
-        title: isResubmit ? 'Document resubmitted for review' : 'Document pending review',
-        actorName: auth.name,
-        message: isResubmit
-          ? `${auth.name} resubmitted "${document.title}" for your review.`
-          : `${auth.name} sent "${document.title}" for your review.`,
-      });
-    }
+    await recordDocumentSubmissionSideEffects(document, auth);
 
     return jsonResponse({ document });
   } catch (err) {

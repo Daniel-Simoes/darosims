@@ -1,5 +1,6 @@
 import type { DocumentRecord } from '../../../types/documents';
 import { isPendingDocumentApproval, isPendingDocumentReview } from '../../../lib/documents/documentApprovalWorkflow';
+import { isExternalControlDocument } from '../../../lib/documents/documentOrigin';
 
 type StepState = 'complete' | 'current' | 'upcoming';
 
@@ -17,6 +18,19 @@ export function buildDocumentWorkflowSteps(document: DocumentRecord): WorkflowSt
   const pendingApproval = isPendingDocumentApproval(document);
 
   if (!pendingReview && !pendingApproval) return null;
+
+  if (isExternalControlDocument(document) && pendingApproval) {
+    const submitted = Boolean(document.submittedAt);
+    return [
+      { key: 'created', title: 'Created', state: 'complete' },
+      {
+        key: 'approved',
+        title: 'Approved',
+        caption: 'Pending approval',
+        state: submitted ? 'current' : 'upcoming',
+      },
+    ];
+  }
 
   let reviewedCaption: string | undefined;
   if (pendingReview) reviewedCaption = 'Pending review';

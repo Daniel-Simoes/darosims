@@ -59,6 +59,7 @@ const emptyExternalForm = {
   title: '',
   externalIssuer: '',
   department: '',
+  approver: '',
 };
 
 function LockIcon() {
@@ -271,15 +272,23 @@ export function NewDocumentView({
     }
 
     const form = externalForm;
-    return Boolean(
-      form.type.trim() &&
-        form.process.trim() &&
-        form.externalRef.trim() &&
-        form.externalVersion.trim() &&
-        form.title.trim() &&
-        form.externalIssuer.trim() &&
-        form.department.trim(),
-    );
+    if (
+      !form.type.trim() ||
+      !form.process.trim() ||
+      !form.externalRef.trim() ||
+      !form.externalVersion.trim() ||
+      !form.title.trim() ||
+      !form.externalIssuer.trim() ||
+      !form.department.trim() ||
+      !form.approver.trim()
+    ) {
+      return false;
+    }
+    if (approvalWorkflow === 'live') {
+      const titleOk = meetingTitle.trim() || form.title.trim();
+      if (!titleOk || !meetingDate.trim() || !meetingTime.trim()) return false;
+    }
+    return true;
   }, [
     origin,
     documentStructure,
@@ -417,6 +426,11 @@ export function NewDocumentView({
       return;
     }
 
+    if (origin === 'external' && !externalForm.approver.trim()) {
+      showFormError('Final approver is required for external references.');
+      return;
+    }
+
     const isSelfOwner =
       origin === 'internal' && isDocumentOwnerSameAsUser(user, internalForm.owner.trim());
 
@@ -425,9 +439,9 @@ export function NewDocumentView({
       return;
     }
 
-    if (!asDraft && origin === 'internal' && approvalWorkflow === 'live') {
+    if (!asDraft && approvalWorkflow === 'live') {
       if (!selectedFile) {
-        showFormError('Upload a document file before scheduling a live review.');
+        showFormError('Upload a document file before scheduling a live approval session.');
         return;
       }
       const liveTitle = meetingTitle.trim() || activeForm.title.trim();
@@ -500,20 +514,18 @@ export function NewDocumentView({
           title: activeForm.title.trim(),
           ...(origin === 'internal' ? { version: 0 } : {}),
           documentOrigin: origin === 'internal' ? 'Internal' : 'External',
-          status: origin === 'internal' ? 'Draft' : 'Active',
+          status: 'Draft',
           owner: origin === 'internal' ? internalForm.owner.trim() : undefined,
           approver:
             origin === 'internal'
               ? internalForm.approver.trim() || internalForm.owner.trim() || undefined
-              : undefined,
+              : externalForm.approver.trim() || undefined,
           additionalReviewers:
             origin === 'internal' && useMultipleReviewers && additionalReviewers.length > 0
               ? additionalReviewers
               : undefined,
           additionalApprovers:
-            origin === 'internal' && useMultipleFinalApprovers && additionalApprovers.length > 0
-              ? additionalApprovers
-              : undefined,
+            useMultipleFinalApprovers && additionalApprovers.length > 0 ? additionalApprovers : undefined,
           department: origin === 'external' ? externalForm.department || undefined : undefined,
           externalRef:
             origin === 'external' ? externalForm.externalRef.trim() || undefined : undefined,
@@ -533,15 +545,18 @@ export function NewDocumentView({
           savedDocument = withFile;
         }
 
-        if (asDraft && origin === 'internal') {
+        if (asDraft) {
           return {
             savedDocument,
             afterSave: () => onSavedAsDraft?.(),
           };
         }
 
-        if (!asDraft && origin === 'internal' && approvalWorkflow === 'live') {
-          const savedLabel = savedDocument.code || savedDocument.title;
+        if (approvalWorkflow === 'live') {
+          const savedLabel =
+            origin === 'external'
+              ? savedDocument.externalRef || savedDocument.title
+              : savedDocument.code || savedDocument.title;
           const liveTitle = meetingTitle.trim() || activeForm.title.trim();
           const scheduledStartsAt = combineLocalDateAndTime(meetingDate, meetingTime);
           const scheduledEndsAt = new Date(
@@ -560,32 +575,31 @@ export function NewDocumentView({
             clientSubmissionKey: liveSubmissionKeyRef.current,
             sendInvitations: true,
           });
+          const liveNotify =
+            origin === 'external'
+              ? `Live approval scheduled for external reference "${savedLabel}". Approver(s) were notified in Daros.`
+              : `Live review scheduled for "${savedLabel}". Reviewer and approver were notified in Daros.`;
           return {
             savedDocument,
-            notify: `Live review scheduled for "${savedLabel}". Reviewer and approver were notified in Daros.`,
-            afterSave: () => onSubmittedForApproval?.(),
-          };
-        }
-
-        if (!asDraft && origin === 'internal') {
-          const savedLabel = savedDocument.code || savedDocument.title;
-          await api.submitDocumentForApproval(savedDocument.id);
-          return {
-            savedDocument,
-            notify: isSelfOwner
-              ? `Document "${savedLabel}" submitted. Open it to review and approve when ready.`
-              : `Document "${savedLabel}" submitted for review.`,
+            notify: liveNotify,
             afterSave: () => onSubmittedForApproval?.(),
           };
         }
 
         const savedLabel =
-          origin === 'external' ? document.externalRef || document.title : document.code;
+          origin === 'external'
+            ? savedDocument.externalRef || savedDocument.title
+            : savedDocument.code || savedDocument.title;
+        await api.submitDocumentForApproval(savedDocument.id);
         return {
           savedDocument,
-          notify: asDraft
-            ? `Document "${savedLabel}" saved as draft.`
-            : `Document "${savedLabel}" submitted for review.`,
+          notify:
+            origin === 'external'
+              ? `External reference "${savedLabel}" submitted for approval.`
+              : isSelfOwner
+                ? `Document "${savedLabel}" submitted. Open it to review and approve when ready.`
+                : `Document "${savedLabel}" submitted for review.`,
+          afterSave: () => onSubmittedForApproval?.(),
         };
       });
 
@@ -1102,6 +1116,111 @@ export function NewDocumentView({
                     disabled={origin !== 'external' || !externalDetailsEnabled}
                   />
                 </Field>
+                <div className="nd-field-row nd-field-row--people">
+                  <Field label="Final Approver" required helpMessage={NEW_DOCUMENT_FIELD_HELP.finalApprover}>
+                    <OptionPickerMenu
+                      panelLabel="Final Approver"
+                      value={externalForm.approver}
+                      onChange={(value) => updateExternalField('approver', value)}
+                      options={ownerOptions}
+                      customOptions={customOwners}
+                      onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
+                      placeholder="Select approver…"
+                      disabled={origin !== 'external' || !externalDetailsEnabled}
+                    />
+                  </Field>
+                  <div className="nd-field nd-field-side">
+                    <span className="nd-side-label">Multiple approvers</span>
+                    <label className="nd-side-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={useMultipleFinalApprovers}
+                        onChange={(e) => {
+                          setUseMultipleFinalApprovers(e.target.checked);
+                          if (!e.target.checked) {
+                            setAdditionalApprovers([]);
+                            setAdditionalApproverDraft('');
+                          }
+                        }}
+                        disabled={origin !== 'external' || !externalDetailsEnabled}
+                      />
+                      <span>Require more than one person to give approval</span>
+                    </label>
+                  </div>
+                </div>
+                {useMultipleFinalApprovers ? (
+                  <div className="nd-multi-approvers">
+                    <p className="nd-multi-approvers-hint">
+                      The primary final approver above is always required. Add other approvers below (each must
+                      approve before the reference becomes Active).
+                    </p>
+                    <ul className="nd-multi-approvers-list">
+                      {additionalApprovers.map((name, index) => (
+                        <li key={`ext-${name}-${index}`} className="nd-multi-approvers-item">
+                          <span>{name}</span>
+                          <button
+                            type="button"
+                            className="nd-multi-approvers-remove"
+                            onClick={() =>
+                              setAdditionalApprovers((items) => items.filter((_, i) => i !== index))
+                            }
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="nd-multi-approvers-add">
+                      <OptionPickerMenu
+                        panelLabel="Additional final approver"
+                        value={additionalApproverDraft}
+                        onChange={setAdditionalApproverDraft}
+                        options={ownerOptions}
+                        customOptions={customOwners}
+                        onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
+                        placeholder="Select approver…"
+                        disabled={origin !== 'external' || !externalDetailsEnabled}
+                      />
+                      <button
+                        type="button"
+                        className="nd-btn nd-btn-outline"
+                        disabled={!additionalApproverDraft.trim()}
+                        onClick={() => {
+                          const next = additionalApproverDraft.trim();
+                          if (!next) return;
+                          const primary = externalForm.approver.trim();
+                          if (
+                            next.toLowerCase() === primary.toLowerCase() ||
+                            additionalApprovers.some((item) => item.toLowerCase() === next.toLowerCase())
+                          ) {
+                            showError('This person is already listed as a final approver.');
+                            return;
+                          }
+                          setAdditionalApprovers((items) => [...items, next]);
+                          setAdditionalApproverDraft('');
+                        }}
+                      >
+                        Add approver
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+                <NewDocumentApprovalWorkflowFields
+                  disabled={origin !== 'external' || !externalDetailsEnabled}
+                  workflow={approvalWorkflow}
+                  onWorkflowChange={setApprovalWorkflow}
+                  meetingTitle={meetingTitle}
+                  onMeetingTitleChange={setMeetingTitle}
+                  meetingDescription={meetingDescription}
+                  onMeetingDescriptionChange={setMeetingDescription}
+                  meetingDate={meetingDate}
+                  onMeetingDateChange={setMeetingDate}
+                  meetingTime={meetingTime}
+                  onMeetingTimeChange={setMeetingTime}
+                  documentTitle={externalForm.title}
+                  approvalOnly
+                />
+                <NewDocumentLiveCycleSection disabled={origin !== 'external' || !externalDetailsEnabled} />
               </div>
             </div>
           </div>
@@ -1238,9 +1357,11 @@ export function NewDocumentView({
             >
               {isSaving
                 ? 'Saving...'
-                : origin === 'internal' && approvalWorkflow === 'live'
+                : approvalWorkflow === 'live'
                   ? 'Schedule live meeting'
-                  : 'Submit for Review'}
+                  : origin === 'external'
+                    ? 'Submit for Approval'
+                    : 'Submit for Review'}
             </button>
           </div>
         </div>

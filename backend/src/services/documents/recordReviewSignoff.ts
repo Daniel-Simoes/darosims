@@ -6,6 +6,7 @@ import {
   type ReviewSignoff,
 } from '@/lib/documentReviewers';
 import { isPendingDocumentReview } from '@/lib/documentApproval';
+import { isExternalControlDocument } from '@/lib/documentOrigin';
 import { getDocumentById, updateDocument } from '@/lib/documents';
 import { normalizeTeamEmail } from '@/lib/legacyEmails';
 import type { DocumentRecord } from '@/types';
@@ -21,6 +22,9 @@ export async function recordReviewSignoff(
   const existing = await getDocumentById(documentId);
   if (!existing) {
     throw new Error('Document not found');
+  }
+  if (isExternalControlDocument(existing)) {
+    throw new Error('External references do not require a review step');
   }
   if (!isPendingDocumentReview(existing)) {
     throw new Error('Document is not awaiting review');

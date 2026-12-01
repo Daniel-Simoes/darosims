@@ -4,6 +4,7 @@ import {
   resolveAllDesignatedApproverEmails,
   resolveDesignatedApproverEmail,
 } from '@/lib/documentApproval';
+import { isExternalControlDocument } from '@/lib/documentOrigin';
 import { hasApproverSigned } from '@/lib/documentApprovers';
 import {
   hasReviewerSigned,
@@ -26,21 +27,37 @@ import type {
 } from '@/types';
 
 export async function resolveReviewerApproverEmails(
-  document: Pick<DocumentRecord, 'owner' | 'approver' | 'additionalApprovers' | 'additionalReviewers'>,
+  document: Pick<
+    DocumentRecord,
+    'owner' | 'approver' | 'additionalApprovers' | 'additionalReviewers' | 'documentOrigin'
+  >,
 ): Promise<{
   reviewerEmail: string;
   reviewerEmails: string[];
   approverEmail: string;
   approverEmails: string[];
 }> {
+  const approverEmails = await resolveAllDesignatedApproverEmails(document);
+  const approverEmail = approverEmails[0] ?? (await resolveDesignatedApproverEmail(document));
+
+  if (isExternalControlDocument(document)) {
+    if (!approverEmail || approverEmails.length === 0) {
+      throw new Error('Document approver could not be resolved');
+    }
+    const primary = normalizeTeamEmail(approverEmail) ?? approverEmail;
+    return {
+      reviewerEmail: primary,
+      reviewerEmails: [],
+      approverEmail: primary,
+      approverEmails,
+    };
+  }
+
   const reviewerEmails = await resolveAllDesignatedReviewerEmails(document);
   const fallbackReviewer = await resolveDocumentOwnerEmail(document.owner);
   const primaryReviewer =
     reviewerEmails[0] ??
     (fallbackReviewer ? (normalizeTeamEmail(fallbackReviewer) ?? fallbackReviewer) : '');
-  const approverEmails = await resolveAllDesignatedApproverEmails(document);
-  const approverEmail = approverEmails[0] ?? (await resolveDesignatedApproverEmail(document));
-
   if (!primaryReviewer) {
     throw new Error('Document reviewer (owner) could not be resolved');
   }
@@ -59,7 +76,12 @@ export async function resolveReviewerApproverEmails(
 export async function buildMeetingParticipants(
   document: Pick<
     DocumentRecord,
-    'owner' | 'approver' | 'additionalApprovers' | 'additionalReviewers' | 'createdBy'
+    | 'owner'
+    | 'approver'
+    | 'additionalApprovers'
+    | 'additionalReviewers'
+    | 'createdBy'
+    | 'documentOrigin'
   >,
   roles: {
     reviewerEmail: string;
@@ -82,15 +104,17 @@ export async function buildMeetingParticipants(
     },
   ];
 
-  for (let index = 0; index < roles.reviewerEmails.length; index += 1) {
-    const reviewerEmail = roles.reviewerEmails[index];
-    const reviewerUser = await findUserByEmail(reviewerEmail);
-    const label = reviewerLabels[index] ?? document.owner?.trim() ?? reviewerEmail;
-    participants.push({
-      role: 'reviewer',
-      email: reviewerEmail,
-      displayName: reviewerUser?.name ?? label ?? reviewerEmail,
-    });
+  if (!isExternalControlDocument(document)) {
+    for (let index = 0; index < roles.reviewerEmails.length; index += 1) {
+      const reviewerEmail = roles.reviewerEmails[index];
+      const reviewerUser = await findUserByEmail(reviewerEmail);
+      const label = reviewerLabels[index] ?? document.owner?.trim() ?? reviewerEmail;
+      participants.push({
+        role: 'reviewer',
+        email: reviewerEmail,
+        displayName: reviewerUser?.name ?? label ?? reviewerEmail,
+      });
+    }
   }
 
   for (let index = 0; index < roles.approverEmails.length; index += 1) {
