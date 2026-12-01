@@ -170,7 +170,7 @@ export function NewDocumentView({
   const ownerOptions = teamUsers.map((entry) => entry.name);
   const pageTopRef = useRef<HTMLDivElement>(null);
   const ownerFieldRef = useRef<HTMLDivElement>(null);
-  const [documentStructure, setDocumentStructure] = useState<DocumentStructure>('');
+  const [documentStructure, setDocumentStructure] = useState<DocumentStructure>('organisation');
   const [origin, setOrigin] = useState<'internal' | 'external'>('internal');
   const [internalForm, setInternalForm] = useState(emptyInternalForm);
   const [externalForm, setExternalForm] = useState(emptyExternalForm);
@@ -247,8 +247,11 @@ export function NewDocumentView({
 
   const usesOrganisationStructure = documentStructure === 'organisation';
   const usesDarosStructure = documentStructure === 'daros';
-  const internalDetailsEnabled = origin === 'internal' && documentStructure !== '';
+  const hasDocumentStructure = documentStructure !== '';
+  const internalFieldsDisabled = origin !== 'internal' || !hasDocumentStructure;
+  const internalDetailsEnabled = origin === 'internal' && hasDocumentStructure;
   const externalDetailsEnabled = origin === 'external';
+  const externalFieldsDisabled = origin !== 'external' || !externalDetailsEnabled;
 
   const activeDetailsEnabled =
     origin === 'internal' ? internalDetailsEnabled : externalDetailsEnabled;
@@ -310,7 +313,7 @@ export function NewDocumentView({
   }
 
   function handleCancel() {
-    setDocumentStructure('');
+    setDocumentStructure('organisation');
     setInternalForm(emptyInternalForm);
     setExternalForm(emptyExternalForm);
     setOrigin('internal');
@@ -604,7 +607,7 @@ export function NewDocumentView({
       });
 
       setDocuments((prev) => [result.savedDocument, ...prev]);
-      setDocumentStructure('');
+      setDocumentStructure('organisation');
       setInternalForm(emptyInternalForm);
       setExternalForm(emptyExternalForm);
       resetFileState();
@@ -746,7 +749,7 @@ export function NewDocumentView({
         </div>
 
         {/* Section 3: Document Information */}
-        <section className={`nd-section ${origin === 'internal' && !documentStructure ? 'nd-section-locked' : ''}`}>
+        <section className={`nd-section ${origin === 'internal' && !hasDocumentStructure ? 'nd-section-locked' : ''}`}>
           <div className="nd-section-head">
             <div className="nd-section-num">3</div>
             <div>
@@ -774,18 +777,18 @@ export function NewDocumentView({
                   <DocumentTypeMenu
                     value={internalForm.type}
                     onChange={(v) => updateInternalField('type', v)}
-                    disabled={origin !== 'internal' || !internalDetailsEnabled}
+                    disabled={internalFieldsDisabled}
                     customOptions={customDocumentTypes}
                     onAddCustomOption={(label) => appendCustomOption(setCustomDocumentTypes, label)}
                   />
                 </Field>
-                {internalDetailsEnabled ? (
+                {hasDocumentStructure ? (
                   <div className="nd-field-row">
                     <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
                       <ProcessMenu
                         value={internalForm.process}
                         onChange={(v) => updateInternalField('process', v)}
-                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        disabled={internalFieldsDisabled}
                         customOptions={customProcesses}
                         onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
                       />
@@ -805,8 +808,8 @@ export function NewDocumentView({
                           placeholder="e.g. QMS-PR-0042"
                           value={internalForm.documentCode}
                           onChange={(e) => updateInternalField('documentCode', e.target.value)}
-                          disabled={origin !== 'internal'}
-                          required
+                          disabled={internalFieldsDisabled}
+                          required={origin === 'internal'}
                         />
                       ) : (
                         <div className="nd-locked-input">
@@ -816,24 +819,14 @@ export function NewDocumentView({
                       )}
                     </Field>
                   </div>
-                ) : (
-                  <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
-                    <ProcessMenu
-                      value={internalForm.process}
-                      onChange={(v) => updateInternalField('process', v)}
-                      disabled={origin !== 'internal' || !internalDetailsEnabled}
-                      customOptions={customProcesses}
-                      onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
-                    />
-                  </Field>
-                )}
+                ) : null}
                 <Field label="Document Title" required>
                   <input
                     className="nd-input"
                     placeholder="Enter document title"
                     value={internalForm.title}
                     onChange={(e) => updateInternalField('title', e.target.value)}
-                    disabled={origin !== 'internal' || !internalDetailsEnabled}
+                    disabled={internalFieldsDisabled}
                     required={origin === 'internal'}
                   />
                 </Field>
@@ -851,7 +844,7 @@ export function NewDocumentView({
                       customOptions={customOwners}
                       onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
                       placeholder="Select reviewer…"
-                      disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      disabled={internalFieldsDisabled}
                     />
                   </Field>
                   <div className="nd-field nd-field-side">
@@ -867,7 +860,7 @@ export function NewDocumentView({
                             setAdditionalReviewerDraft('');
                           }
                         }}
-                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        disabled={internalFieldsDisabled}
                       />
                       <span>Require more than one person to give review</span>
                     </label>
@@ -904,7 +897,7 @@ export function NewDocumentView({
                         customOptions={customOwners}
                         onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
                         placeholder="Select reviewer…"
-                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        disabled={internalFieldsDisabled}
                       />
                       <button
                         type="button"
@@ -940,7 +933,7 @@ export function NewDocumentView({
                       customOptions={customOwners}
                       onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
                       placeholder="Same as reviewer (default)"
-                      disabled={origin !== 'internal' || !internalDetailsEnabled}
+                      disabled={internalFieldsDisabled}
                     />
                   </Field>
                   <div className="nd-field nd-field-side">
@@ -956,7 +949,7 @@ export function NewDocumentView({
                             setAdditionalApproverDraft('');
                           }
                         }}
-                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        disabled={internalFieldsDisabled}
                       />
                       <span>Require more than one person to give approval</span>
                     </label>
@@ -993,7 +986,7 @@ export function NewDocumentView({
                         customOptions={customOwners}
                         onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
                         placeholder="Select approver…"
-                        disabled={origin !== 'internal' || !internalDetailsEnabled}
+                        disabled={internalFieldsDisabled}
                       />
                       <button
                         type="button"
@@ -1020,23 +1013,23 @@ export function NewDocumentView({
                     </div>
                   </div>
                 ) : null}
-                <NewDocumentApprovalWorkflowFields
-                  disabled={origin !== 'internal' || !internalDetailsEnabled}
-                  workflow={approvalWorkflow}
-                  onWorkflowChange={setApprovalWorkflow}
-                  meetingTitle={meetingTitle}
-                  onMeetingTitleChange={setMeetingTitle}
-                  meetingDescription={meetingDescription}
-                  onMeetingDescriptionChange={setMeetingDescription}
-                  meetingDate={meetingDate}
-                  onMeetingDateChange={setMeetingDate}
-                  meetingTime={meetingTime}
-                  onMeetingTimeChange={setMeetingTime}
-                  documentTitle={internalForm.title}
-                />
-                <NewDocumentLiveCycleSection
-                  disabled={origin !== 'internal' || !internalDetailsEnabled}
-                />
+                <div className="nd-approval-workflow-block">
+                  <NewDocumentApprovalWorkflowFields
+                    disabled={internalFieldsDisabled}
+                    workflow={approvalWorkflow}
+                    onWorkflowChange={setApprovalWorkflow}
+                    meetingTitle={meetingTitle}
+                    onMeetingTitleChange={setMeetingTitle}
+                    meetingDescription={meetingDescription}
+                    onMeetingDescriptionChange={setMeetingDescription}
+                    meetingDate={meetingDate}
+                    onMeetingDateChange={setMeetingDate}
+                    meetingTime={meetingTime}
+                    onMeetingTimeChange={setMeetingTime}
+                    documentTitle={internalForm.title}
+                  />
+                  <NewDocumentLiveCycleSection disabled={internalFieldsDisabled} />
+                </div>
               </div>
             </div>
 
@@ -1044,66 +1037,69 @@ export function NewDocumentView({
             <div className={`nd-info-panel ${origin === 'external' ? 'active' : 'inactive'}`}>
               <div className="nd-info-panel-head nd-info-panel-head--simple">
                 <h3>Document Information (External)</h3>
-                {documentStructure ? (
-                  <span className="nd-badge nd-badge-blue">Control reference only</span>
-                ) : null}
+                <span className="nd-badge nd-badge-blue">Control reference only</span>
               </div>
-              <div className="nd-fields">
+              <div className="nd-fields nd-fields--external">
                 <Field label="Document Type" required helpMessage={NEW_DOCUMENT_FIELD_HELP.documentType}>
                   <DocumentTypeMenu
                     value={externalForm.type}
                     onChange={(v) => updateExternalField('type', v)}
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
+                    disabled={externalFieldsDisabled}
                     customOptions={customDocumentTypes}
                     onAddCustomOption={(label) => appendCustomOption(setCustomDocumentTypes, label)}
                   />
                 </Field>
-                <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
-                  <ProcessMenu
-                    value={externalForm.process}
-                    onChange={(v) => updateExternalField('process', v)}
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
-                    customOptions={customProcesses}
-                    onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
-                  />
-                </Field>
-                <Field label="External Document Reference" required>
-                  <input
-                    className="nd-input"
-                    placeholder="Enter external reference"
-                    value={externalForm.externalRef}
-                    onChange={(e) => updateExternalField('externalRef', e.target.value)}
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
-                  />
-                </Field>
-                <Field label="Version / Edition" required>
-                  <input
-                    className="nd-input"
-                    placeholder="e.g. 1.0, Rev 2"
-                    value={externalForm.externalVersion}
-                    onChange={(e) => updateExternalField('externalVersion', e.target.value)}
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
-                    required={origin === 'external'}
-                  />
-                </Field>
+                <div className="nd-field-row">
+                  <Field label="Process" required helpMessage={NEW_DOCUMENT_FIELD_HELP.process}>
+                    <ProcessMenu
+                      value={externalForm.process}
+                      onChange={(v) => updateExternalField('process', v)}
+                      disabled={externalFieldsDisabled}
+                      customOptions={customProcesses}
+                      onAddCustomOption={(label) => appendCustomOption(setCustomProcesses, label)}
+                    />
+                  </Field>
+                  <Field label="External Document Reference" required>
+                    <input
+                      className="nd-input"
+                      placeholder="Enter external reference"
+                      value={externalForm.externalRef}
+                      onChange={(e) => updateExternalField('externalRef', e.target.value)}
+                      disabled={externalFieldsDisabled}
+                    />
+                  </Field>
+                </div>
                 <Field label="Document Title" required>
                   <input
                     className="nd-input"
                     placeholder="Enter document title"
                     value={externalForm.title}
                     onChange={(e) => updateExternalField('title', e.target.value)}
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
+                    disabled={externalFieldsDisabled}
+                    required={origin === 'external'}
                   />
                 </Field>
-                <Field label="External Issuer" required>
-                  <input
-                    className="nd-input"
-                    placeholder="Organisation name"
-                    value={externalForm.externalIssuer}
-                    onChange={(e) => updateExternalField('externalIssuer', e.target.value)}
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
-                  />
-                </Field>
+                <div className="nd-field-row">
+                  <Field label="Version / Edition" required>
+                    <input
+                      className="nd-input"
+                      placeholder="e.g. 1.0, Rev 2"
+                      value={externalForm.externalVersion}
+                      onChange={(e) => updateExternalField('externalVersion', e.target.value)}
+                      disabled={externalFieldsDisabled}
+                      required={origin === 'external'}
+                    />
+                  </Field>
+                  <Field label="External Issuer" required>
+                    <input
+                      className="nd-input"
+                      placeholder="Organisation name"
+                      value={externalForm.externalIssuer}
+                      onChange={(e) => updateExternalField('externalIssuer', e.target.value)}
+                      disabled={externalFieldsDisabled}
+                    />
+                  </Field>
+                </div>
                 <Field label="Department" required>
                   <OptionPickerMenu
                     panelLabel="Department"
@@ -1113,7 +1109,7 @@ export function NewDocumentView({
                     customOptions={customDepartments}
                     onAddCustomOption={(label) => appendCustomOption(setCustomDepartments, label)}
                     placeholder="Select department"
-                    disabled={origin !== 'external' || !externalDetailsEnabled}
+                    disabled={externalFieldsDisabled}
                   />
                 </Field>
                 <div className="nd-field-row nd-field-row--people">
@@ -1126,7 +1122,7 @@ export function NewDocumentView({
                       customOptions={customOwners}
                       onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
                       placeholder="Select approver…"
-                      disabled={origin !== 'external' || !externalDetailsEnabled}
+                      disabled={externalFieldsDisabled}
                     />
                   </Field>
                   <div className="nd-field nd-field-side">
@@ -1142,7 +1138,7 @@ export function NewDocumentView({
                             setAdditionalApproverDraft('');
                           }
                         }}
-                        disabled={origin !== 'external' || !externalDetailsEnabled}
+                        disabled={externalFieldsDisabled}
                       />
                       <span>Require more than one person to give approval</span>
                     </label>
@@ -1179,12 +1175,12 @@ export function NewDocumentView({
                         customOptions={customOwners}
                         onAddCustomOption={(label) => appendCustomOption(setCustomOwners, label)}
                         placeholder="Select approver…"
-                        disabled={origin !== 'external' || !externalDetailsEnabled}
+                        disabled={externalFieldsDisabled}
                       />
                       <button
                         type="button"
                         className="nd-btn nd-btn-outline"
-                        disabled={!additionalApproverDraft.trim()}
+                        disabled={!additionalApproverDraft.trim() || externalFieldsDisabled}
                         onClick={() => {
                           const next = additionalApproverDraft.trim();
                           if (!next) return;
@@ -1205,8 +1201,9 @@ export function NewDocumentView({
                     </div>
                   </div>
                 ) : null}
+                <div className="nd-approval-workflow-block">
                 <NewDocumentApprovalWorkflowFields
-                  disabled={origin !== 'external' || !externalDetailsEnabled}
+                  disabled={externalFieldsDisabled}
                   workflow={approvalWorkflow}
                   onWorkflowChange={setApprovalWorkflow}
                   meetingTitle={meetingTitle}
@@ -1220,7 +1217,8 @@ export function NewDocumentView({
                   documentTitle={externalForm.title}
                   approvalOnly
                 />
-                <NewDocumentLiveCycleSection disabled={origin !== 'external' || !externalDetailsEnabled} />
+                <NewDocumentLiveCycleSection disabled={externalFieldsDisabled} />
+                </div>
               </div>
             </div>
           </div>

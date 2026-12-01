@@ -462,10 +462,11 @@
 }
 
 .nd-info-panel.inactive {
-  background: #f8fafc;
-  opacity: 0.62;
+  background: #fff;
+  opacity: 0.55;
   pointer-events: none;
   user-select: none;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 .nd-info-panel.inactive .nd-info-panel-head h3 {
@@ -528,6 +529,15 @@
 }
 
 .nd-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nd-approval-workflow-block {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   gap: 16px;
