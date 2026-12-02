@@ -249,3 +249,830 @@
   font-size: 12px;
   color: var(--color-text-muted);
 }
+
+.live-cycle-live-intro {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+.live-cycle-live-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.live-cycle-create-meeting-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  color: #fff;
+  background: linear-gradient(135deg, #18a4ea 0%, #0d7fc4 100%);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(24, 164, 234, 0.35);
+  transition: transform 0.12s, box-shadow 0.15s, opacity 0.15s;
+}
+
+.live-cycle-create-meeting-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(24, 164, 234, 0.4);
+}
+
+.live-cycle-create-meeting-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.live-cycle-create-meeting-btn svg {
+  flex-shrink: 0;
+}
+
+/* —— Create meeting modal —— */
+.live-meeting-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.live-meeting-modal {
+  width: min(580px, 100%);
+  max-height: min(90vh, 780px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow:
+    0 24px 48px rgba(15, 23, 42, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  overflow: hidden;
+}
+
+.live-meeting-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  background: linear-gradient(180deg, #f8fbff 0%, #fff 100%);
+}
+
+.live-meeting-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.02em;
+}
+
+.live-meeting-modal-subtitle {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+  max-width: 38ch;
+}
+
+.live-meeting-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.live-meeting-modal-close:hover {
+  background: #e2e8f0;
+  color: var(--color-text);
+}
+
+.live-meeting-modal-body {
+  padding: 18px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.live-meeting-modal-field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.live-meeting-modal-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--color-text);
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.live-meeting-modal-input:focus {
+  outline: none;
+  border-color: #18a4ea;
+  box-shadow: 0 0 0 3px rgba(24, 164, 234, 0.18);
+}
+
+.live-meeting-modal-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.live-meeting-modal-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 8px;
+}
+
+.live-meeting-modal--compact {
+  width: min(480px, 100%);
+}
+
+.live-meeting-modal--compact .live-meeting-modal-body {
+  overflow-y: auto;
+}
+
+.live-meeting-modal-title-readonly {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #0f172a;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.live-meeting-modal-title-hint {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+.lm-schedule-compact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  .lm-schedule-compact {
+    grid-template-columns: 1fr;
+  }
+}
+
+.lm-schedule-trigger-wrap {
+  position: relative;
+}
+
+.lm-schedule-trigger-wrap.is-open .lm-schedule-trigger {
+  border-color: #18a4ea;
+  box-shadow: 0 0 0 3px rgba(24, 164, 234, 0.16);
+}
+
+.lm-schedule-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.lm-schedule-trigger:hover:not(:disabled) {
+  border-color: #93c5fd;
+}
+
+.lm-schedule-trigger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lm-schedule-trigger-icon {
+  display: flex;
+  color: #18a4ea;
+  flex-shrink: 0;
+}
+
+.lm-schedule-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lm-schedule-picker-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1320;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.lm-schedule-picker-sheet {
+  width: min(380px, 100%);
+  max-height: min(88vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.28);
+  overflow: hidden;
+}
+
+.lm-schedule-picker-sheet:has(.lm-date-picker) {
+  width: min(340px, 100%);
+}
+
+.lm-schedule-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  background: linear-gradient(180deg, #f8fbff 0%, #fff 100%);
+}
+
+.lm-schedule-picker-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.lm-schedule-picker-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.lm-schedule-picker-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.lm-schedule-picker-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+}
+
+.lm-schedule-picker-body .lm-date-picker,
+.lm-schedule-picker-body .lm-time-picker {
+  border: none;
+  padding: 0;
+  box-shadow: none;
+}
+
+.lm-schedule-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.lm-schedule-picker-done {
+  min-width: 96px;
+}
+
+/* Custom date calendar */
+.lm-date-picker {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.lm-date-picker-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lm-date-picker-month {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  text-align: center;
+  flex: 1;
+}
+
+.lm-date-picker-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0f172a;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.lm-date-picker-arrow:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #0369a1;
+}
+
+.lm-date-picker-arrow:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lm-date-picker-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.lm-date-picker-weekdays span {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #94a3b8;
+}
+
+.lm-date-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.lm-date-picker.is-compact {
+  padding: 10px;
+  box-shadow: none;
+}
+
+.lm-date-picker.is-compact .lm-date-picker-arrow {
+  width: 32px;
+  height: 32px;
+}
+
+.lm-date-picker.is-compact .lm-date-picker-day {
+  min-height: 30px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.lm-date-picker.is-compact .lm-date-picker-month {
+  font-size: 13px;
+}
+
+.lm-date-picker-day {
+  aspect-ratio: 1;
+  min-height: 34px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+
+.lm-date-picker-day:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.lm-date-picker-day.is-outside {
+  color: #cbd5e1;
+}
+
+.lm-date-picker-day.is-today:not(.is-selected) {
+  box-shadow: inset 0 0 0 2px #93c5fd;
+}
+
+.lm-date-picker-day.is-selected {
+  background: #18a4ea;
+  color: #fff;
+}
+
+.lm-date-picker-day:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lm-date-picker-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.lm-date-picker-link {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #18a4ea;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.lm-date-picker-link:hover:not(:disabled) {
+  background: rgba(24, 164, 234, 0.1);
+}
+
+/* Custom time picker */
+.lm-time-picker.is-compact {
+  padding: 10px;
+  box-shadow: none;
+}
+
+.lm-time-picker.is-compact .lm-time-picker-display {
+  font-size: 22px;
+}
+
+.lm-time-picker.is-compact .lm-time-picker-value {
+  font-size: 18px;
+}
+
+.lm-time-picker.is-compact .lm-time-picker-step {
+  width: 36px;
+  height: 28px;
+}
+
+.lm-time-picker {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.lm-time-picker-display {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-time-picker-columns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.lm-time-picker-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 72px;
+}
+
+.lm-time-picker-col-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.lm-time-picker-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #0369a1;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.lm-time-picker-step:hover:not(:disabled) {
+  background: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.lm-time-picker-step:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lm-time-picker-value {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0f172a;
+  min-width: 2.5ch;
+  text-align: center;
+}
+
+.lm-time-picker-sep {
+  font-size: 24px;
+  font-weight: 700;
+  color: #94a3b8;
+  margin-top: 18px;
+}
+
+.lm-time-picker-presets {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lm-time-picker-preset {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  cursor: pointer;
+}
+
+.lm-time-picker-preset.is-active {
+  background: #18a4ea;
+  border-color: #18a4ea;
+  color: #fff;
+}
+
+.lm-time-picker-preset:hover:not(:disabled):not(.is-active) {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.live-meeting-modal-participants {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f4f8fc;
+  border: 1px solid #e2e8f0;
+}
+
+.live-meeting-modal-participants-label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.live-meeting-modal-participants-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.live-meeting-modal-participants-list li {
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+}
+
+.live-meeting-modal-participants-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.45;
+}
+
+.live-meeting-modal-error {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.live-meeting-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid #f1f5f9;
+  background: #fafbfc;
+}
+
+.live-meeting-modal-btn {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 10px 16px;
+  cursor: pointer;
+  border: none;
+  transition: background 0.15s, color 0.15s;
+}
+
+.live-meeting-modal-btn-ghost {
+  background: transparent;
+  color: #64748b;
+}
+
+.live-meeting-modal-btn-ghost:hover:not(:disabled) {
+  background: #f1f5f9;
+  color: var(--color-text);
+}
+
+.live-meeting-modal-btn-primary {
+  background: #18a4ea;
+  color: #fff;
+}
+
+.live-meeting-modal-btn-primary:hover:not(:disabled) {
+  background: #0d8fd4;
+}
+
+.live-meeting-modal-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* —— Inline success preview —— */
+.live-meeting-preview-card {
+  margin-top: 2px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid #bae6fd;
+  background: linear-gradient(180deg, #f0f9ff 0%, #fff 55%);
+}
+
+.live-meeting-preview-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.live-meeting-preview-icon {
+  display: flex;
+  color: #18a4ea;
+  flex-shrink: 0;
+}
+
+.live-meeting-preview-kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #0369a1;
+}
+
+.live-meeting-preview-title {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.live-meeting-preview-edit {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #18a4ea;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.live-meeting-preview-edit:hover:not(:disabled) {
+  background: rgba(24, 164, 234, 0.12);
+}
+
+.live-meeting-preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 14px 0 0;
+}
+
+.live-meeting-preview-grid dt {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.live-meeting-preview-grid dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.4;
+}
+
+.live-meeting-preview-people {
+  grid-column: 1 / -1;
+}
+
+.live-meeting-preview-people ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.live-meeting-preview-people li {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+}
+
+@media (max-width: 520px) {
+  .live-meeting-preview-grid {
+    grid-template-columns: 1fr;
+  }
+}

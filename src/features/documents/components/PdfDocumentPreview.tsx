@@ -32,10 +32,14 @@ async function renderPageToCanvas(
   cssWidth: number,
   pixelRatio: number,
   canvas: HTMLCanvasElement,
+  cssHeight?: number,
 ): Promise<void> {
   const page = await pdf.getPage(pageNumber);
   const baseViewport = page.getViewport({ scale: 1 });
-  const scale = cssWidth / baseViewport.width;
+  const scale =
+    cssHeight && cssHeight > 0
+      ? Math.min(cssWidth / baseViewport.width, cssHeight / baseViewport.height)
+      : cssWidth / baseViewport.width;
   const viewport = page.getViewport({ scale: scale * pixelRatio });
 
   canvas.width = viewport.width;
@@ -78,6 +82,7 @@ export function PdfDocumentPreview({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
   const pdfRef = useRef<PDFDocumentProxy | null>(null);
   const loadingTaskRef = useRef<PDFDocumentLoadingTask | null>(null);
 
@@ -113,12 +118,13 @@ export function PdfDocumentPreview({
     const node = viewportRef.current;
     if (!node) return;
 
-    const updateWidth = () => {
+    const updateSize = () => {
       setViewportWidth(node.clientWidth || 680);
+      setViewportHeight(node.clientHeight || 520);
     };
 
-    updateWidth();
-    const observer = new ResizeObserver(updateWidth);
+    updateSize();
+    const observer = new ResizeObserver(updateSize);
     observer.observe(node);
 
     return () => observer.disconnect();
@@ -176,7 +182,7 @@ export function PdfDocumentPreview({
   useEffect(() => {
     const pdf = pdfRef.current;
     const canvas = mainCanvasRef.current;
-    if (!pdf || !canvas || pageCount === 0 || viewportWidth <= 0) return;
+    if (!pdf || !canvas || pageCount === 0 || viewportWidth <= 0 || viewportHeight <= 0) return;
 
     let active = true;
 
@@ -184,7 +190,8 @@ export function PdfDocumentPreview({
       try {
         if (!active || !mainCanvasRef.current) return;
 
-        const cssWidth = Math.max(viewportWidth - 32, 280);
+        const cssWidth = Math.max(viewportWidth - 28, 240);
+        const cssHeight = Math.max(viewportHeight - 28, 240);
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 3);
 
         await renderPageToCanvas(
@@ -193,6 +200,7 @@ export function PdfDocumentPreview({
           cssWidth,
           pixelRatio,
           mainCanvasRef.current,
+          cssHeight,
         );
       } catch {
         if (active) setError('Unable to render PDF page.');
@@ -204,7 +212,7 @@ export function PdfDocumentPreview({
     return () => {
       active = false;
     };
-  }, [activePage, pageCount, viewportWidth]);
+  }, [activePage, pageCount, viewportWidth, viewportHeight]);
 
   if (isLoading) {
     return <div className="doc-word-preview-loading">Loading PDF preview...</div>;

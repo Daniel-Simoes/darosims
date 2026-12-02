@@ -165,8 +165,15 @@ export function DocumentPreview({
       </div>
     ) : null;
 
+  const previewShellClass =
+    resolvedFormat === 'pdf'
+      ? 'doc-preview doc-preview-pdf'
+      : status === 'Draft'
+        ? 'doc-preview doc-preview-draft'
+        : 'doc-preview';
+
   return (
-    <section className="doc-preview">
+    <section className={previewShellClass}>
       <div className="doc-preview-head">
         <h2 className="doc-preview-title">Document Preview</h2>
         <div className="doc-preview-head-actions">

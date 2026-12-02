@@ -28,11 +28,8 @@ import { DarosActionLoadingOverlay } from '../../../components/common/DarosActio
 import '../../../components/common/FlashAlert.css';
 import { useFlashMessages } from '../../../hooks/useFlashMessages';
 import { runWithMinDuration } from '../../../lib/ui/runWithMinDuration';
-import {
-  NewDocumentApprovalWorkflowFields,
-  NewDocumentLiveCycleSection,
-  type ApprovalWorkflowMode,
-} from '../../liveCycle';
+import { NewDocumentApprovalWorkflowFields, type ApprovalWorkflowMode } from '../../liveCycle';
+import { buildLiveMeetingTitle } from '../../liveCycle/utils/liveMeetingTitle';
 import { approvalMeetingsApi } from '../../../lib/api/approvalMeetings';
 import { DEFAULT_MEETING_JOIN_WINDOW_MS } from '../../../lib/approvalMeetings/meetingJoinWindow';
 import { browserTimezone, combineLocalDateAndTime } from '../../../lib/liveMeeting/schedule';
@@ -198,7 +195,6 @@ export function NewDocumentView({
   const [additionalApprovers, setAdditionalApprovers] = useState<string[]>([]);
   const [additionalApproverDraft, setAdditionalApproverDraft] = useState('');
   const [meetingTitle, setMeetingTitle] = useState('');
-  const [meetingDescription, setMeetingDescription] = useState('');
   const [meetingDate, setMeetingDate] = useState('');
   const [meetingTime, setMeetingTime] = useState('');
   const liveSubmissionKeyRef = useRef<string | null>(null);
@@ -256,6 +252,92 @@ export function NewDocumentView({
   const activeDetailsEnabled =
     origin === 'internal' ? internalDetailsEnabled : externalDetailsEnabled;
 
+  const existingCodes = documents
+    .filter((doc) => doc.documentOrigin !== 'External')
+    .map((doc) => doc.code);
+
+  const previewCode = useMemo(
+    () =>
+      usesDarosStructure && internalForm.type && internalForm.process
+        ? generateDocumentCode(
+            internalForm.type,
+            internalForm.process,
+            existingCodes.filter(Boolean),
+          )
+        : '',
+    [usesDarosStructure, internalForm.type, internalForm.process, existingCodes],
+  );
+
+  const liveMeetingDocumentCode = useMemo(() => {
+    if (origin === 'external') return externalForm.externalRef.trim();
+    if (usesOrganisationStructure) return internalForm.documentCode.trim();
+    if (usesDarosStructure) return previewCode;
+    return '';
+  }, [
+    origin,
+    externalForm.externalRef,
+    usesOrganisationStructure,
+    internalForm.documentCode,
+    usesDarosStructure,
+    previewCode,
+  ]);
+
+  const autoMeetingTitle = useMemo(
+    () =>
+      buildLiveMeetingTitle(
+        origin === 'internal' ? internalForm.title : externalForm.title,
+        liveMeetingDocumentCode,
+      ),
+    [origin, internalForm.title, externalForm.title, liveMeetingDocumentCode],
+  );
+
+  useEffect(() => {
+    if (approvalWorkflow === 'live') {
+      setMeetingTitle(autoMeetingTitle);
+    }
+  }, [approvalWorkflow, autoMeetingTitle]);
+
+  const liveMeetingParticipants = useMemo(() => {
+    const unique = (names: string[]) => {
+      const seen = new Set<string>();
+      const out: string[] = [];
+      for (const raw of names) {
+        const name = raw.trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(name);
+      }
+      return out;
+    };
+
+    if (origin === 'external') {
+      return unique([
+        externalForm.approver,
+        ...(useMultipleFinalApprovers ? additionalApprovers : []),
+      ]);
+    }
+
+    const reviewer = internalForm.owner.trim();
+    const approver = internalForm.approver.trim() || reviewer;
+    return unique([
+      reviewer,
+      ...(useMultipleReviewers ? additionalReviewers : []),
+      approver,
+      ...(useMultipleFinalApprovers ? additionalApprovers : []),
+    ]);
+  }, [
+    origin,
+    externalForm.approver,
+    internalForm.owner,
+    internalForm.approver,
+    useMultipleReviewers,
+    additionalReviewers,
+    useMultipleFinalApprovers,
+    additionalApprovers,
+  ]);
+
   const isNewDocumentReady = useMemo(() => {
     const hasFile = Boolean(selectedFile) && fileUploadStatus === 'success';
     if (!hasFile) return false;
@@ -268,8 +350,7 @@ export function NewDocumentView({
       }
       if (usesOrganisationStructure && !form.documentCode.trim()) return false;
       if (approvalWorkflow === 'live') {
-        const titleOk = meetingTitle.trim() || form.title.trim();
-        if (!titleOk || !meetingDate.trim() || !meetingTime.trim()) return false;
+        if (!autoMeetingTitle.trim() || !meetingDate.trim() || !meetingTime.trim()) return false;
       }
       return true;
     }
@@ -288,8 +369,7 @@ export function NewDocumentView({
       return false;
     }
     if (approvalWorkflow === 'live') {
-      const titleOk = meetingTitle.trim() || form.title.trim();
-      if (!titleOk || !meetingDate.trim() || !meetingTime.trim()) return false;
+      if (!autoMeetingTitle.trim() || !meetingDate.trim() || !meetingTime.trim()) return false;
     }
     return true;
   }, [
@@ -297,6 +377,7 @@ export function NewDocumentView({
     documentStructure,
     internalForm,
     externalForm,
+    autoMeetingTitle,
     selectedFile,
     fileUploadStatus,
     usesOrganisationStructure,
@@ -322,7 +403,6 @@ export function NewDocumentView({
     setPendingOwner('');
     setApprovalWorkflow('standard');
     setMeetingTitle('');
-    setMeetingDescription('');
     setMeetingDate('');
     setMeetingTime('');
     liveSubmissionKeyRef.current = null;
@@ -447,7 +527,7 @@ export function NewDocumentView({
         showFormError('Upload a document file before scheduling a live approval session.');
         return;
       }
-      const liveTitle = meetingTitle.trim() || activeForm.title.trim();
+      const liveTitle = meetingTitle.trim() || autoMeetingTitle.trim();
       if (!liveTitle) {
         showFormError('Meeting title is required for live approval.');
         return;
@@ -560,7 +640,7 @@ export function NewDocumentView({
             origin === 'external'
               ? savedDocument.externalRef || savedDocument.title
               : savedDocument.code || savedDocument.title;
-          const liveTitle = meetingTitle.trim() || activeForm.title.trim();
+          const liveTitle = meetingTitle.trim() || autoMeetingTitle.trim();
           const scheduledStartsAt = combineLocalDateAndTime(meetingDate, meetingTime);
           const scheduledEndsAt = new Date(
             new Date(scheduledStartsAt).getTime() + DEFAULT_MEETING_JOIN_WINDOW_MS,
@@ -574,7 +654,6 @@ export function NewDocumentView({
             scheduledEndsAt,
             timezone: browserTimezone(),
             title: liveTitle,
-            description: meetingDescription.trim() || undefined,
             clientSubmissionKey: liveSubmissionKeyRef.current,
             sendInvitations: true,
           });
@@ -613,7 +692,6 @@ export function NewDocumentView({
       resetFileState();
       setApprovalWorkflow('standard');
       setMeetingTitle('');
-      setMeetingDescription('');
       setMeetingDate('');
       setMeetingTime('');
       liveSubmissionKeyRef.current = null;
@@ -633,21 +711,6 @@ export function NewDocumentView({
     e.preventDefault();
     handleSave(true);
   }
-
-  const existingCodes = documents
-    .filter((doc) => doc.documentOrigin !== 'External')
-    .map((doc) => doc.code);
-  const previewCode = useMemo(
-    () =>
-      usesDarosStructure && internalForm.type && internalForm.process
-        ? generateDocumentCode(
-            internalForm.type,
-            internalForm.process,
-            existingCodes.filter(Boolean),
-          )
-        : '',
-    [usesDarosStructure, internalForm.type, internalForm.process, existingCodes],
-  );
 
   const formActionBusy = isSaving || fileUploadStatus === 'checking';
 
@@ -1020,15 +1083,13 @@ export function NewDocumentView({
                     onWorkflowChange={setApprovalWorkflow}
                     meetingTitle={meetingTitle}
                     onMeetingTitleChange={setMeetingTitle}
-                    meetingDescription={meetingDescription}
-                    onMeetingDescriptionChange={setMeetingDescription}
                     meetingDate={meetingDate}
                     onMeetingDateChange={setMeetingDate}
                     meetingTime={meetingTime}
                     onMeetingTimeChange={setMeetingTime}
-                    documentTitle={internalForm.title}
+                    autoMeetingTitle={autoMeetingTitle}
+                    participants={liveMeetingParticipants}
                   />
-                  <NewDocumentLiveCycleSection disabled={internalFieldsDisabled} />
                 </div>
               </div>
             </div>
@@ -1208,16 +1269,14 @@ export function NewDocumentView({
                   onWorkflowChange={setApprovalWorkflow}
                   meetingTitle={meetingTitle}
                   onMeetingTitleChange={setMeetingTitle}
-                  meetingDescription={meetingDescription}
-                  onMeetingDescriptionChange={setMeetingDescription}
                   meetingDate={meetingDate}
                   onMeetingDateChange={setMeetingDate}
                   meetingTime={meetingTime}
                   onMeetingTimeChange={setMeetingTime}
-                  documentTitle={externalForm.title}
+                  autoMeetingTitle={autoMeetingTitle}
+                  participants={liveMeetingParticipants}
                   approvalOnly
                 />
-                <NewDocumentLiveCycleSection disabled={externalFieldsDisabled} />
                 </div>
               </div>
             </div>
