@@ -67,6 +67,15 @@ function formatMeetingInstant(iso: string, timeZone: string, options?: Intl.Date
   }
 }
 
+export function formatMeetingStartChip(meeting: ApprovalMeetingRecord): string {
+  return formatMeetingInstant(meeting.scheduledStartsAt, meeting.timezone);
+}
+
+export function formatMeetingEndChip(meeting: ApprovalMeetingRecord): string {
+  const endIso = getMeetingJoinWindowEnd(meeting).toISOString();
+  return `${formatMeetingInstant(endIso, meeting.timezone)} (${meeting.timezone})`;
+}
+
 /** Human-readable scheduled live window in the meeting timezone (start – end). */
 export function formatMeetingLiveWindow(meeting: ApprovalMeetingRecord): string {
   const timeZone = meeting.timezone;

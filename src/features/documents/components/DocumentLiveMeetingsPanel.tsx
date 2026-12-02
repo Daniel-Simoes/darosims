@@ -8,7 +8,8 @@ import type {
 import { LiveMeetingJoinDialog } from '../../liveKit/components/LiveMeetingJoinDialog';
 import {
   canJoinLiveMeeting,
-  formatMeetingLiveWindow,
+  formatMeetingEndChip,
+  formatMeetingStartChip,
   meetingLiveStatusDisplay,
 } from '../../../lib/approvalMeetings/meetingJoinWindow';
 import './DocumentLiveMeetingsPanel.css';
@@ -153,23 +154,28 @@ export function DocumentLiveMeetingsPanel({
               }`}
             >
               <div className="dd-live-meeting-card-layout">
-                <div className="dd-live-meeting-card-icon-wrap">
-                  <MeetingCardIcon />
-                </div>
+                <div className="dd-live-meeting-card-main">
+                  <div className="dd-live-meeting-card-icon-wrap">
+                    <MeetingCardIcon />
+                  </div>
 
-                <div className="dd-live-meeting-card-body">
-                  <h4 className="dd-live-meeting-name">{meeting.title?.trim() || 'Live review'}</h4>
-                  <p className="dd-live-meeting-card-intro">{LIVE_MEETINGS_INTRO}</p>
+                  <div className="dd-live-meeting-card-body">
+                    <h4 className="dd-live-meeting-name">{meeting.title?.trim() || 'Live review'}</h4>
+                    <p className="dd-live-meeting-card-intro">{LIVE_MEETINGS_INTRO}</p>
+                    {decision?.rejectionReason ? (
+                      <p className="dd-live-meeting-reject-reason">Reason: {decision.rejectionReason}</p>
+                    ) : null}
+                  </div>
 
-                  <div className="dd-live-meeting-meta-chips">
+                  <div className="dd-live-meeting-schedule-chips">
                     <span className="dd-live-meeting-chip">
                       <CalendarIcon />
-                      {formatMeetingLiveWindow(meeting)} ({meeting.timezone}) · v{meeting.documentVersion}
+                      {formatMeetingStartChip(meeting)}
+                    </span>
+                    <span className="dd-live-meeting-chip dd-live-meeting-chip-muted">
+                      {formatMeetingEndChip(meeting)}
                     </span>
                   </div>
-                  {decision?.rejectionReason ? (
-                    <p className="dd-live-meeting-reject-reason">Reason: {decision.rejectionReason}</p>
-                  ) : null}
                 </div>
 
                 <div className="dd-live-meeting-card-vrule" aria-hidden="true" />

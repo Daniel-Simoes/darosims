@@ -36,22 +36,31 @@
 
 .dd-live-meeting-card {
   position: relative;
-  padding: 16px 18px 16px 14px;
-  border-radius: 16px;
-  border: 1px solid var(--color-border);
-  border-left: 4px solid var(--color-primary);
-  background: var(--color-surface);
+  padding: 18px 20px 18px 16px;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #7dd3fc;
+  background: #fff;
   box-shadow:
-    0 1px 2px rgba(23, 32, 51, 0.04),
-    0 10px 32px rgba(23, 32, 51, 0.07);
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px rgba(15, 23, 42, 0.06);
   overflow: hidden;
 }
 
 .dd-live-meeting-card-layout {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  align-items: stretch;
+  gap: 0;
   min-width: 0;
+}
+
+.dd-live-meeting-card-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 16px;
 }
 
 .dd-live-meeting-card-icon-wrap {
@@ -111,8 +120,19 @@
 }
 
 .dd-live-meeting-card-body {
-  flex: 1 1 300px;
+  flex: 1 1 180px;
   min-width: 0;
+}
+
+.dd-live-meeting-schedule-chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 280px;
 }
 
 .dd-live-meeting-name {
@@ -131,26 +151,23 @@
   max-width: 100%;
 }
 
-.dd-live-meeting-meta-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
 .dd-live-meeting-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  background: #f1f5f9;
-  border: 1px solid var(--color-border);
+  background: #f4f8fc;
+  border: 1px solid #e2e8f0;
   font-size: 12px;
-  color: var(--color-text-muted);
-  line-height: 1.3;
-  white-space: nowrap;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.25;
   max-width: 100%;
+}
+
+.dd-live-meeting-chip-muted {
+  padding-left: 13px;
 }
 
 .dd-live-meeting-chip svg {
@@ -172,18 +189,21 @@
 .dd-live-meeting-card-vrule {
   width: 1px;
   align-self: stretch;
-  min-height: 72px;
-  background: var(--color-border);
+  min-height: 88px;
+  background: #e8edf2;
   flex-shrink: 0;
+  margin: 0 18px;
 }
 
 .dd-live-meeting-card-participants {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  justify-content: center;
+  gap: 12px;
   flex: 0 0 auto;
   padding: 0 4px;
+  min-width: 200px;
 }
 
 .dd-live-meeting-participants-head {
@@ -264,10 +284,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  justify-content: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 16px;
   flex-shrink: 0;
-  min-width: 260px;
+  min-width: 248px;
+  padding-left: 8px;
 }
 
 .dd-live-meeting-status-pill {
@@ -349,18 +370,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 200px;
-  padding: 12px 28px;
+  gap: 10px;
+  min-width: 188px;
+  height: 46px;
+  padding: 0 26px;
   border: none;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(145deg, var(--color-primary), var(--color-primary-dark));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #18a4ea 0%, #0d7fc4 100%);
   color: #fff;
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(24, 164, 234, 0.35);
+  box-shadow: 0 6px 16px rgba(24, 164, 234, 0.32);
   transition: filter 0.15s, transform 0.1s;
   white-space: nowrap;
 }
@@ -435,10 +457,31 @@
   }
 }
 
+@media (max-width: 1100px) {
+  .dd-live-meeting-card-main {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .dd-live-meeting-schedule-chips {
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    max-width: none;
+    padding-left: 72px;
+  }
+}
+
 @media (max-width: 1024px) {
   .dd-live-meeting-card-layout {
     flex-wrap: wrap;
     align-items: flex-start;
+    gap: 12px;
+  }
+
+  .dd-live-meeting-card-main {
+    flex: 1 1 100%;
+    padding-right: 0;
   }
 
   .dd-live-meeting-card-vrule {
@@ -448,10 +491,14 @@
   .dd-live-meeting-card-participants {
     flex: 1 1 100%;
     justify-content: flex-start;
-    padding-top: 4px;
-    border-top: 1px solid var(--color-border);
-    margin-top: 4px;
-    padding-top: 12px;
+    min-width: 0;
+    border-top: 1px solid #e8edf2;
+    padding-top: 14px;
+    margin-top: 2px;
+  }
+
+  .dd-live-meeting-schedule-chips {
+    padding-left: 0;
   }
 
   .dd-live-meeting-card-aside {
@@ -460,9 +507,10 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    border-top: 1px solid var(--color-border);
-    padding-top: 12px;
-    margin-top: 4px;
+    border-top: 1px solid #e8edf2;
+    padding-top: 14px;
+    margin-top: 2px;
+    padding-left: 0;
   }
 }
 
