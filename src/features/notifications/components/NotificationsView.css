@@ -20,37 +20,82 @@
   max-width: 420px;
 }
 
-.notifications-stats {
+.notifications-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.notifications-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.notifications-stat {
+.notifications-filter-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
+  gap: 6px;
+  padding: 7px 14px;
   border-radius: 999px;
-  background: white;
+  background: #fff;
   border: 1px solid var(--color-border);
+  font-family: inherit;
   font-size: 12px;
+  font-weight: 600;
   color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
-.notifications-stat strong {
+.notifications-filter-btn strong {
   color: var(--color-text);
   font-weight: 700;
 }
 
-.notifications-stat-unread {
+.notifications-filter-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.notifications-filter-btn.is-active {
+  border-color: #93c5fd;
   background: #eff6ff;
-  border-color: #bfdbfe;
+  color: var(--color-primary-dark);
+  box-shadow: 0 0 0 1px rgba(24, 164, 234, 0.12);
+}
+
+.notifications-filter-btn.is-active strong {
   color: var(--color-primary-dark);
 }
 
-.notifications-stat-unread strong {
-  color: var(--color-primary-dark);
+.notifications-filter-btn-unread.is-active {
+  background: #eff6ff;
+}
+
+.notifications-bulk-delete-btn {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b91c1c;
+  background: #fff;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.notifications-bulk-delete-btn:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.notifications-bulk-delete-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .notifications-alert {

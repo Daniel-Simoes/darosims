@@ -42,22 +42,6 @@ export const dashboardSidebarSections: SidebarSection[] = [
       { id: 'training-records', label: 'Training Records', icon: 'book' },
     ],
   },
-  {
-    id: 'suppliers',
-    label: 'Suppliers',
-    items: [
-      { id: 'suppliers', label: 'Suppliers', icon: 'truck' },
-      { id: 'evaluations', label: 'Evaluations', icon: 'star' },
-    ],
-  },
-  {
-    id: 'reports',
-    label: 'Reports',
-    items: [
-      { id: 'reports', label: 'Reports', icon: 'bar-chart' },
-      { id: 'dashboards', label: 'Dashboards', icon: 'layout' },
-    ],
-  },
 ];
 
 export const documentViews = ['document-register', 'documents', 'document-archives', 'my-drafts'];

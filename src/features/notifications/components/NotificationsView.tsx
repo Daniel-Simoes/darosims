@@ -19,6 +19,9 @@ type NotificationsPageCache = {
   notifications: DashboardNotification[];
   documents: DocumentRecord[];
 };
+
+type NotificationReadFilter = 'all' | 'unread' | 'read';
+
 import './NotificationsView.css';
 
 interface NotificationsViewProps {
@@ -92,6 +95,9 @@ export function NotificationsView({
   const [error, setError] = useState('');
   const [actionId, setActionId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<DashboardNotification | null>(null);
+  const [readFilter, setReadFilter] = useState<NotificationReadFilter>('all');
+  const [pendingBulkDelete, setPendingBulkDelete] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [documentsById, setDocumentsById] = useState<Map<string, DocumentRecord>>(() =>
     cached ? new Map(cached.documents.map((doc) => [doc.id, doc])) : new Map(),
@@ -172,19 +178,26 @@ export function NotificationsView({
     }
   }
 
+  const notificationsByReadFilter = useMemo(() => {
+    if (readFilter === 'unread') {
+      return notifications.filter((item) => item.unread);
+    }
+    if (readFilter === 'read') {
+      return notifications.filter((item) => !item.unread);
+    }
+    return notifications;
+  }, [notifications, readFilter]);
+
   const filteredNotifications = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    if (!query) return notifications;
+    if (!query) return notificationsByReadFilter;
 
-    return notifications.filter((notification) => {
+    return notificationsByReadFilter.filter((notification) => {
       const linkedDoc = notification.documentId
         ? documentsById.get(notification.documentId)
         : undefined;
 
-      if (
-        linkedDoc &&
-        matchesTitleOrCode(searchQuery, linkedDoc)
-      ) {
+      if (linkedDoc && matchesTitleOrCode(searchQuery, linkedDoc)) {
         return true;
       }
 
@@ -192,10 +205,62 @@ export function NotificationsView({
       if (notification.message.toLowerCase().includes(query)) return true;
       return false;
     });
-  }, [notifications, searchQuery, documentsById]);
+  }, [notificationsByReadFilter, searchQuery, documentsById]);
 
-  const unreadCount = filteredNotifications.filter((item) => item.unread).length;
-  const readCount = filteredNotifications.length - unreadCount;
+  const totalCount = notifications.length;
+  const unreadCount = notifications.filter((item) => item.unread).length;
+  const readCount = totalCount - unreadCount;
+
+  const bulkDeleteCandidates = useMemo(() => {
+    if (readFilter === 'unread') {
+      return notifications.filter((item) => item.unread);
+    }
+    if (readFilter === 'read') {
+      return notifications.filter((item) => !item.unread);
+    }
+    return notifications;
+  }, [notifications, readFilter]);
+
+  const bulkDeleteLabel =
+    readFilter === 'unread'
+      ? 'Delete all unread'
+      : readFilter === 'read'
+        ? 'Delete all read'
+        : 'Delete all';
+
+  async function handleConfirmBulkDelete() {
+    const ids = bulkDeleteCandidates.map((item) => item.id);
+    if (ids.length === 0) {
+      setPendingBulkDelete(false);
+      return;
+    }
+
+    setPendingBulkDelete(false);
+    setBulkDeleting(true);
+    setError('');
+
+    const failed: string[] = [];
+    await Promise.all(
+      ids.map(async (id) => {
+        try {
+          await api.deleteNotification(id);
+        } catch {
+          failed.push(id);
+        }
+      }),
+    );
+
+    const removeSet = new Set(ids.filter((id) => !failed.includes(id)));
+    setNotifications((current) => current.filter((item) => !removeSet.has(item.id)));
+
+    if (failed.length > 0) {
+      setError(`Deleted ${removeSet.size} notification(s). ${failed.length} could not be deleted.`);
+    } else {
+      onNotificationsChange?.();
+    }
+
+    setBulkDeleting(false);
+  }
 
   return (
     <div className="notifications-view">
@@ -205,16 +270,48 @@ export function NotificationsView({
           onChange={setSearchQuery}
           className="notifications-search"
         />
-        <div className="notifications-stats">
-          <span className="notifications-stat">
-            <strong>{filteredNotifications.length}</strong> shown
-          </span>
-          <span className="notifications-stat notifications-stat-unread">
-            <strong>{unreadCount}</strong> unread
-          </span>
-          <span className="notifications-stat">
-            <strong>{readCount}</strong> read
-          </span>
+        <div className="notifications-toolbar">
+          <div className="notifications-filters" role="tablist" aria-label="Notification filters">
+            <button
+              type="button"
+              role="tab"
+              className={`notifications-filter-btn${readFilter === 'all' ? ' is-active' : ''}`}
+              aria-selected={readFilter === 'all'}
+              onClick={() => setReadFilter('all')}
+            >
+              <strong>{totalCount}</strong> All
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className={`notifications-filter-btn notifications-filter-btn-unread${
+                readFilter === 'unread' ? ' is-active' : ''
+              }`}
+              aria-selected={readFilter === 'unread'}
+              onClick={() => setReadFilter('unread')}
+            >
+              <strong>{unreadCount}</strong> Unread
+            </button>
+            <button
+              type="button"
+              role="tab"
+              className={`notifications-filter-btn${readFilter === 'read' ? ' is-active' : ''}`}
+              aria-selected={readFilter === 'read'}
+              onClick={() => setReadFilter('read')}
+            >
+              <strong>{readCount}</strong> Read
+            </button>
+          </div>
+          {notifications.length > 0 && bulkDeleteCandidates.length > 0 ? (
+            <button
+              type="button"
+              className="notifications-bulk-delete-btn"
+              disabled={bulkDeleting || Boolean(actionId)}
+              onClick={() => setPendingBulkDelete(true)}
+            >
+              {bulkDeleting ? 'Deleting…' : bulkDeleteLabel}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -237,8 +334,22 @@ export function NotificationsView({
         </div>
       ) : filteredNotifications.length === 0 ? (
         <div className="notifications-panel notifications-empty-state">
-          <h2>No matching notifications</h2>
-          <p>Try a different document title or code.</p>
+          <h2>
+            {searchQuery.trim()
+              ? 'No matching notifications'
+              : readFilter === 'unread'
+                ? 'No unread notifications'
+                : readFilter === 'read'
+                  ? 'No read notifications'
+                  : 'No notifications'}
+          </h2>
+          <p>
+            {searchQuery.trim()
+              ? 'Try a different document title or code.'
+              : readFilter === 'all'
+                ? 'When documents are submitted, approved, or not approved, updates will appear here.'
+                : 'Switch to All or another filter to see more.'}
+          </p>
         </div>
       ) : (
         <ul className="notifications-panel notifications-list">
@@ -306,6 +417,22 @@ export function NotificationsView({
           ))}
         </ul>
       )}
+
+      <ConfirmDialog
+        open={pendingBulkDelete}
+        title={bulkDeleteLabel}
+        message={
+          bulkDeleteCandidates.length > 0
+            ? `Delete ${bulkDeleteCandidates.length} notification${
+                bulkDeleteCandidates.length === 1 ? '' : 's'
+              }? This cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        onConfirm={handleConfirmBulkDelete}
+        onCancel={() => setPendingBulkDelete(false)}
+      />
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
