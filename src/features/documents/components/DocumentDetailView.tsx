@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, type DocumentRecord, type UpdateDocumentPayload } from '../../../lib/api';
-import type { DocumentType } from '../../../data/documentTypes';
 import { documentTypeBadgeClass } from '../../../data/documentRegister';
 import {
   getDocumentDetailWorkflowStatusLabel,
@@ -36,16 +35,11 @@ import {
 } from '../../../lib/documentUsers';
 import { useAuth } from '../../../context/AuthContext';
 import { DocumentPreview } from './DocumentPreview';
-import { DocumentTypeMenu } from './DocumentTypeMenu';
-import { ProcessMenu } from './ProcessMenu';
 import { ConfirmDialog } from '../../../components/dialogs/ConfirmDialog';
 import { DocumentWorkflowPeopleDialog } from '../../../components/dialogs/DocumentWorkflowPeopleDialog';
 import { hasOpenDocumentRevision } from '../../../lib/documents/documentPublishedBaseline';
 import { applyReviewScheduleNextDate } from '../../../lib/documents/reviewSchedule';
 import { RejectDocumentDialog } from '../../../components/dialogs/RejectDocumentDialog';
-import {
-  recalculateDocumentCodeForTypeProcessChange,
-} from '../../../lib/documentCode';
 import { getDocumentDisplayCode } from '../../../lib/search/documentSearch';
 import {
   formatRevisionVersionLabel,
@@ -183,7 +177,6 @@ export function DocumentDetailView({
   const actionBusy = isSaving || isDeleting || isArchiving || isUploadingRevisionFile;
   const ownerFieldRef = useRef<HTMLDivElement>(null);
   const revisionFileInputRef = useRef<HTMLInputElement>(null);
-  const [registerCodes, setRegisterCodes] = useState<string[]>([]);
   const ownerNames = teamUsers.map((entry) => entry.name);
 
   const loadDocument = useCallback(async () => {
@@ -224,46 +217,6 @@ export function DocumentDetailView({
     autoBeginRevisionAttempted.current = true;
     void handleStartVersionUpdate();
   }, [autoBeginRevision, document, isLoading, user]);
-
-  useEffect(() => {
-    if (!isEditing || !document) {
-      setRegisterCodes([]);
-      return;
-    }
-
-    let active = true;
-    void api.getDocuments().then(({ documents }) => {
-      if (!active) return;
-      setRegisterCodes(
-        documents
-          .filter((item) => item.id !== documentId && item.documentOrigin !== 'External')
-          .map((item) => item.code)
-          .filter(Boolean),
-      );
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [isEditing, document, documentId]);
-
-  const usesDarosCode = Boolean(
-    document && document.documentOrigin !== 'External' && !document.hasIso,
-  );
-
-  const editDocumentCode = useMemo(() => {
-    if (!document || !usesDarosCode) return document?.code || '—';
-    if (!form.type.trim() || !form.process.trim()) return document.code || '—';
-    if (form.type === document.type && form.process === document.process) {
-      return document.code || '—';
-    }
-    return recalculateDocumentCodeForTypeProcessChange(
-      form.type,
-      form.process,
-      document.code,
-      registerCodes,
-    );
-  }, [document, usesDarosCode, form.type, form.process, registerCodes]);
 
   function updateField<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((prev) => {
@@ -353,15 +306,15 @@ export function DocumentDetailView({
     }
 
     const payload: UpdateDocumentPayload = {
-      type: form.type,
-      process: form.process,
+      type: document.type,
+      process: document.process,
       title: form.title,
       status: nextStatus,
-      documentOrigin: form.documentOrigin,
-      owner: options?.ownerOverride ?? (form.owner || undefined),
+      documentOrigin: document.documentOrigin,
+      owner: options?.ownerOverride ?? (document.owner || undefined),
       approver:
         options?.approverOverride ??
-        (form.approver.trim() || form.owner.trim() || undefined),
+        (document.approver?.trim() || document.owner?.trim() || undefined),
       approvedBy: isApproving ? user?.name : form.approvedBy || undefined,
       department: form.department || undefined,
       effectiveDate: form.effectiveDate || undefined,
@@ -375,8 +328,8 @@ export function DocumentDetailView({
       retentionNotes: form.retentionNotes || undefined,
       disposition: form.disposition || undefined,
       comments: form.comments || undefined,
-      externalRef: isExternal ? form.externalRef.trim() || undefined : undefined,
-      externalVersion: isExternal ? form.externalVersion.trim() : undefined,
+      externalRef: isExternal ? document.externalRef?.trim() || undefined : undefined,
+      externalVersion: isExternal ? document.externalVersion?.trim() : undefined,
       version: isExternal
         ? undefined
         : isApproving
@@ -384,7 +337,7 @@ export function DocumentDetailView({
               Number(document.revisionTargetVersion ?? form.version ?? document.version) || 0,
               1,
             )
-          : Number(form.version) || document.version,
+          : Number(document.version) || document.version,
       ...(isApproving ? { fileName: document.fileName } : {}),
     };
 
@@ -803,11 +756,7 @@ export function DocumentDetailView({
   const canArchive = canUserArchiveDocument(user, document);
   const showArchiveButton = canArchive && !pendingReview && !pendingFinalApproval;
   const canEditDocument = canUserEditDocument(user, document);
-  const canReplaceDocumentFile =
-    canEditDocument && (isDraftInternal || isDraftExternal) && !openRevision;
-  const lockInternalVersion =
-    usesDarosCode &&
-    (openRevision || (Boolean(document.submittedAt) && !isRejected));
+  const canReplaceDocumentFile = canEditDocument && isEditing;
   const canStartVersionUpdate =
     canUserStartApprovedDocumentRevision(user, document) && !openRevision;
   const pendingRevisionVersion =
@@ -1153,63 +1102,37 @@ export function DocumentDetailView({
                     />
                   </EditField>
                   <EditField label="Document Type">
-                    <DocumentTypeMenu
-                      value={form.type}
-                      onChange={(v) => updateField('type', v as DocumentType)}
-                    />
+                    <input className="dd-input" value={form.type} readOnly />
                   </EditField>
                   <EditField label="Process">
-                    <ProcessMenu value={form.process} onChange={(v) => updateField('process', v)} />
+                    <input className="dd-input" value={form.process} readOnly />
                   </EditField>
                   <EditField label="Document Origin">
-                    <select
-                      className="dd-input"
-                      value={form.documentOrigin}
-                      onChange={(e) => updateField('documentOrigin', e.target.value)}
-                    >
-                      <option value="Internal">Internal</option>
-                      <option value="External">External</option>
-                    </select>
+                    <input className="dd-input" value={form.documentOrigin || 'Internal'} readOnly />
                   </EditField>
                   {form.documentOrigin === 'External' ? (
                     <>
                       <EditField label="External Reference">
-                        <input
-                          className="dd-input"
-                          value={form.externalRef}
-                          onChange={(e) => updateField('externalRef', e.target.value)}
-                        />
+                        <input className="dd-input" value={form.externalRef} readOnly />
                       </EditField>
                       <EditField label="Version / Edition">
-                        <input
-                          className="dd-input"
-                          value={form.externalVersion}
-                          onChange={(e) => updateField('externalVersion', e.target.value)}
-                        />
+                        <input className="dd-input" value={form.externalVersion} readOnly />
                       </EditField>
                     </>
                   ) : (
                     <>
                       <EditField label="Document Code">
-                        <input
-                          className="dd-input"
-                          value={usesDarosCode ? editDocumentCode : document.code || '—'}
-                          readOnly
-                        />
-                        {usesDarosCode && editDocumentCode !== (document.code || '—') ? (
-                          <span className="dd-edit-hint">
-                            Updates automatically when you change type or process (DAROS structure).
-                          </span>
-                        ) : null}
+                        <input className="dd-input" value={document.code || '—'} readOnly />
                       </EditField>
                       <EditField label="Version">
                         <input
                           className="dd-input"
-                          type="number"
-                          min="0"
-                          value={form.version}
-                          readOnly={lockInternalVersion}
-                          onChange={(e) => updateField('version', e.target.value)}
+                          value={String(
+                            formatRevisionVersionLabel(
+                              Number(document.version) || 1,
+                            ),
+                          ).padStart(2, '0')}
+                          readOnly
                         />
                       </EditField>
                     </>
@@ -1261,30 +1184,16 @@ export function DocumentDetailView({
                   {form.documentOrigin !== 'External' ? (
                     <div ref={ownerFieldRef}>
                       <EditField label="Document Review">
-                        <select
+                        <input
                           className="dd-input"
-                          value={form.owner}
-                          onChange={(e) => updateField('owner', e.target.value)}
-                        >
-                          <option value="">Select reviewer...</option>
-                          {teamUsers.map((owner) => (
-                            <option key={owner.email} value={owner.name}>{owner.name}</option>
-                          ))}
-                        </select>
+                          value={formatReviewersSummary(document)}
+                          readOnly
+                        />
                       </EditField>
                     </div>
                   ) : null}
                   <EditField label="Final Approver">
-                    <select
-                      className="dd-input"
-                      value={form.approver}
-                      onChange={(e) => updateField('approver', e.target.value)}
-                    >
-                      <option value="">Same as reviewer (default)</option>
-                      {teamUsers.map((entry) => (
-                        <option key={entry.email} value={entry.name}>{entry.name}</option>
-                      ))}
-                    </select>
+                    <input className="dd-input" value={formatApproversSummary(document)} readOnly />
                   </EditField>
                   <EditField label="Workflow Status">
                     {document.status === 'Active' ? (

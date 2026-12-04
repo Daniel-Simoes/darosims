@@ -215,6 +215,13 @@
   background: #f8fafc;
 }
 
+.dd-input:read-only,
+.dd-input[readonly] {
+  background: #f8fafc;
+  color: #475569;
+  cursor: default;
+}
+
 .dd-workflow-stepper {
   position: relative;
   margin: 0 0 16px;
