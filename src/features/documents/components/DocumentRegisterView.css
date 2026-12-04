@@ -385,6 +385,11 @@
   box-sizing: border-box;
 }
 
+.doc-reg-table-wrap--control {
+  container-type: inline-size;
+  container-name: doc-reg-control;
+}
+
 .doc-reg-table {
   width: 100%;
   min-width: 0;
@@ -586,6 +591,105 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   display: block;
+}
+
+/*
+ * Document Control column balance by available width (sidebar, monitor size).
+ * Narrow: fixed min-width + horizontal scroll; title column absorbs leftover space.
+ * Wide: percentage columns so Document Title does not grow without limit.
+ */
+@container doc-reg-control (min-width: 68rem) {
+  .doc-register-mock .doc-control-table {
+    min-width: 0;
+  }
+
+  .doc-control-table col.doc-reg-col-check-col {
+    width: 2.5rem;
+  }
+
+  .doc-control-table col.doc-reg-col-origin {
+    width: 7.25%;
+  }
+
+  .doc-control-table col.doc-reg-col-status {
+    width: 6.5%;
+  }
+
+  .doc-control-table col.doc-reg-col-code {
+    width: 11%;
+  }
+
+  .doc-control-table col.doc-reg-col-title {
+    width: 18%;
+  }
+
+  .doc-control-table col.doc-reg-col-type {
+    width: 7.5%;
+  }
+
+  .doc-control-table col.doc-reg-col-process {
+    width: 13.5%;
+  }
+
+  .doc-control-table col.doc-reg-col-owner {
+    width: 14%;
+  }
+
+  .doc-register-mock .doc-control-table col.doc-reg-col-actions-col {
+    width: 9.25rem;
+  }
+
+  .doc-control-table .doc-reg-col-title,
+  .doc-control-table th.doc-reg-col-title {
+    min-width: 9rem;
+    max-width: 20rem;
+  }
+}
+
+@container doc-reg-control (min-width: 80rem) {
+  .doc-control-table col.doc-reg-col-title {
+    width: 15%;
+  }
+
+  .doc-control-table col.doc-reg-col-code {
+    width: 11.5%;
+  }
+
+  .doc-control-table col.doc-reg-col-process {
+    width: 15%;
+  }
+
+  .doc-control-table col.doc-reg-col-owner {
+    width: 16%;
+  }
+
+  .doc-control-table .doc-reg-col-title,
+  .doc-control-table th.doc-reg-col-title {
+    max-width: 18rem;
+  }
+}
+
+@container doc-reg-control (min-width: 96rem) {
+  .doc-control-table col.doc-reg-col-title {
+    width: 13%;
+  }
+
+  .doc-control-table col.doc-reg-col-process {
+    width: 16%;
+  }
+
+  .doc-control-table col.doc-reg-col-owner {
+    width: 17%;
+  }
+
+  .doc-control-table col.doc-reg-col-code {
+    width: 12%;
+  }
+
+  .doc-control-table .doc-reg-col-title,
+  .doc-control-table th.doc-reg-col-title {
+    max-width: 16rem;
+  }
 }
 
 /* Document Archives: narrow metadata, wider code & type */

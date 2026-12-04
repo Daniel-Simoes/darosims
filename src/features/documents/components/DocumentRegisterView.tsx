@@ -876,7 +876,7 @@ export function DocumentRegisterView({
           </div>
         ) : null}
 
-        <div className="doc-reg-table-wrap">
+        <div className="doc-reg-table-wrap doc-reg-table-wrap--control">
           {showSkeleton ? (
             <DocumentTableSkeleton />
           ) : documents.length === 0 ? (
