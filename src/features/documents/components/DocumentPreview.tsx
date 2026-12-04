@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { fetchDocumentFileBlob } from '../../../lib/api';
 import { documentTypeBadgeClass } from '../../../data/documentRegister';
-import { getDocumentFileLabel } from '../../../lib/documentStatus';
+import { getDocumentFileLabel, getRawDocumentStatusPillClass } from '../../../lib/documentStatus';
 import {
   getDocumentFileFormatLabel,
   inferDocumentFileFormat,
@@ -124,8 +124,8 @@ export function DocumentPreview({
       >
         <div className="doc-preview-fullscreen-bar">
           <div className="doc-preview-fullscreen-info">
-            <span className={`doc-preview-status doc-preview-status-${status.toLowerCase()}`}>
-              {status}
+            <span className={getRawDocumentStatusPillClass(status, { compact: true })}>
+              {status.toUpperCase()}
             </span>
             <span className="doc-preview-format">{formatLabel}</span>
             <span className="doc-preview-fullscreen-title">{title}</span>
@@ -177,8 +177,8 @@ export function DocumentPreview({
       <div className="doc-preview-head">
         <h2 className="doc-preview-title">Document Preview</h2>
         <div className="doc-preview-head-actions">
-          <span className={`doc-preview-status doc-preview-status-${status.toLowerCase()}`}>
-            {status}
+          <span className={getRawDocumentStatusPillClass(status, { compact: true })}>
+            {status.toUpperCase()}
           </span>
           <span className="doc-preview-format">{formatLabel}</span>
           <button

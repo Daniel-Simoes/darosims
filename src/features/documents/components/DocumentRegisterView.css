@@ -407,6 +407,12 @@
   table-layout: fixed;
 }
 
+.doc-register-mock .doc-control-table {
+  width: 100%;
+  min-width: 78rem;
+  table-layout: fixed;
+}
+
 .doc-register-mock .list-search-bar {
   height: 42px;
   border-radius: 12px;
@@ -477,13 +483,109 @@
   width: 44px;
 }
 
-/* Document Control: less gap after Origin, more room for codes */
+/* Document Control: every column visible; title gets the largest share */
+.doc-register-mock .doc-control-table col.doc-reg-col-actions-col {
+  width: 9.25rem;
+}
+
+.doc-register-mock .doc-control-table th:not(.doc-reg-col-check):not(.doc-reg-col-actions),
+.doc-register-mock .doc-control-table td:not(.doc-reg-col-check):not(.doc-reg-col-actions) {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.doc-control-table col.doc-reg-col-origin {
+  width: 7.5rem;
+}
+
 .doc-control-table col.doc-reg-col-status {
-  width: 5.25rem;
+  width: 6.25rem;
 }
 
 .doc-control-table col.doc-reg-col-code {
-  width: 15%;
+  width: 10.75rem;
+}
+
+.doc-control-table col.doc-reg-col-title {
+  width: auto;
+}
+
+.doc-control-table col.doc-reg-col-type {
+  width: 7.25rem;
+}
+
+.doc-control-table col.doc-reg-col-process {
+  width: 12.5rem;
+}
+
+.doc-control-table col.doc-reg-col-owner {
+  width: 11.5rem;
+}
+
+.doc-control-table .doc-reg-col-origin,
+.doc-control-table th.doc-reg-col-origin {
+  padding-left: 12px;
+  padding-right: 14px;
+}
+
+.doc-control-table .doc-reg-col-status,
+.doc-control-table th.doc-reg-col-status {
+  padding-left: 12px;
+  padding-right: 14px;
+}
+
+.doc-control-table .doc-reg-col-code,
+.doc-control-table th.doc-reg-col-code {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.doc-control-table .doc-reg-col-title,
+.doc-control-table th.doc-reg-col-title {
+  min-width: 11rem;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.doc-control-table .doc-reg-origin-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.doc-control-table .doc-reg-origin-label {
+  font-size: 11px;
+}
+
+.doc-control-table .doc-reg-col-actions {
+  width: 9.25rem;
+  min-width: 9.25rem;
+  max-width: 9.25rem;
+  padding-left: 4px;
+  padding-right: 8px;
+}
+
+.doc-control-table .doc-reg-action-row {
+  gap: 4px;
+}
+
+.doc-control-table .doc-reg-action-row .doc-reg-round-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.doc-control-table .doc-reg-type-pill {
+  padding: 4px 8px;
+  font-size: 10px;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.doc-control-table .doc-reg-stack-primary,
+.doc-control-table .doc-reg-stack-secondary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
 }
 
 /* Document Archives: narrow metadata, wider code & type */
@@ -545,6 +647,17 @@
   gap: 8px;
 }
 
+.doc-reg-origin-cell--labeled {
+  gap: 10px;
+}
+
+.doc-reg-origin-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
 .doc-reg-bookmark {
   color: #94a3b8;
   display: flex;
@@ -583,23 +696,27 @@
 }
 
 .doc-reg-pill-sent {
-  background: #86efac;
-  color: #14532d;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
 }
 
 .doc-reg-pill-draft {
-  background: #94a3b8;
-  color: white;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
 }
 
 .doc-reg-pill-pending {
-  background: #fdba74;
-  color: #7c2d12;
+  background: #ffedd5;
+  color: #c2410c;
+  border: 1px solid #fdba74;
 }
 
 .doc-reg-pill-rejected {
-  background: #f87171;
-  color: white;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
 }
 
 .doc-reg-pill-obsolete {
@@ -1067,29 +1184,34 @@
   color: #475569;
 }
 
-.badge-active {
+.badge-active,
+.doc-workflow-status--active.doc-badge {
   background: #dcfce7;
-  color: #16a34a;
+  color: #15803d;
 }
 
-.badge-draft {
+.badge-draft,
+.doc-workflow-status--draft.doc-badge {
   background: #f1f5f9;
-  color: var(--color-text-muted);
+  color: #64748b;
 }
 
-.badge-pending {
-  background: #fef9c3;
-  color: #ca8a04;
+.badge-pending,
+.doc-workflow-status--pending.doc-badge {
+  background: #ffedd5;
+  color: #c2410c;
 }
 
-.badge-rejected {
+.badge-rejected,
+.doc-workflow-status--rejected.doc-badge {
   background: #fee2e2;
   color: #b91c1c;
 }
 
-.badge-obsolete {
-  background: #fee2e2;
-  color: #dc2626;
+.badge-obsolete,
+.doc-workflow-status--obsolete.doc-badge {
+  background: #e2e8f0;
+  color: #475569;
 }
 
 /* Row actions */
@@ -1290,28 +1412,26 @@
   }
 }
 
-/* Hide secondary columns when space is tight (sidebar open) — Actions stay visible */
+/* Archives only: hide secondary columns when space is tight */
 @media (max-width: 1320px) {
   .doc-archives-table .doc-reg-col-arch-superseded,
-  .doc-archives-table .doc-reg-col-arch-date,
-  .doc-control-table .doc-reg-col-owner {
+  .doc-archives-table .doc-reg-col-arch-date {
     display: none;
   }
 
-  .doc-register-mock .doc-reg-table th,
-  .doc-register-mock .doc-reg-table td {
+  .doc-register-mock .doc-archives-table th,
+  .doc-register-mock .doc-archives-table td {
     padding-left: 8px;
     padding-right: 8px;
   }
 
-  .doc-reg-col-actions {
+  .doc-archives-table .doc-reg-col-actions {
     padding-right: 8px;
   }
 }
 
 @media (max-width: 1120px) {
-  .doc-archives-table .doc-reg-col-arch-origin,
-  .doc-control-table .doc-reg-col-process {
+  .doc-archives-table .doc-reg-col-arch-origin {
     display: none;
   }
 }

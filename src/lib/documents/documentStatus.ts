@@ -56,26 +56,65 @@ export function getDocumentStatusLabel(
   return document.status;
 }
 
-export function getDocumentStatusBadgeClass(
+export type DocumentWorkflowStatusTone = 'pending' | 'active' | 'rejected' | 'draft' | 'obsolete';
+
+export function getDocumentWorkflowStatusTone(
   document: DocumentStatusInput & Pick<DocumentRecord, 'reviewedAt'>,
-): string {
-  if (isPendingFinalApprovalDocument(document) || isPendingApprovalDocument(document)) {
-    return 'badge-pending';
+): DocumentWorkflowStatusTone {
+  if (isRegisterPendingDocument(document)) {
+    return 'pending';
   }
   if (isRejectedDocument(document)) {
-    return 'badge-rejected';
+    return 'rejected';
   }
 
   switch (document.status) {
     case 'Active':
-      return 'badge-active';
+      return 'active';
     case 'Draft':
-      return 'badge-draft';
+      return 'draft';
     case 'Obsolete':
-      return 'badge-obsolete';
+      return 'obsolete';
     default:
-      return 'badge-default';
+      return 'draft';
   }
+}
+
+/** Shared pill class for document workflow status columns and badges. */
+export function getDocumentWorkflowStatusPillClass(
+  document: DocumentStatusInput & Pick<DocumentRecord, 'reviewedAt'>,
+  options?: { compact?: boolean },
+): string {
+  const tone = getDocumentWorkflowStatusTone(document);
+  const compact = options?.compact ? ' doc-workflow-status--sm' : '';
+  return `doc-workflow-status doc-workflow-status--${tone}${compact}`;
+}
+
+/** Uppercase labels used in register tables and status chips. */
+export function getDocumentWorkflowStatusDisplayLabel(
+  document: DocumentStatusInput & Pick<DocumentRecord, 'reviewedAt'>,
+): string {
+  const label = getDocumentStatusLabel(document);
+  if (label === 'Pending Review' || label === 'Pending Approval') return 'PENDING';
+  if (label === 'Not Approved') return 'REJECTED';
+  return label.toUpperCase();
+}
+
+export function getRawDocumentStatusPillClass(
+  status: DocumentRecord['status'],
+  options?: { compact?: boolean },
+): string {
+  const tone =
+    status === 'Active' ? 'active' : status === 'Obsolete' ? 'obsolete' : 'draft';
+  const compact = options?.compact ? ' doc-workflow-status--sm' : '';
+  return `doc-workflow-status doc-workflow-status--${tone}${compact}`;
+}
+
+/** @deprecated Use getDocumentWorkflowStatusPillClass */
+export function getDocumentStatusBadgeClass(
+  document: DocumentStatusInput & Pick<DocumentRecord, 'reviewedAt'>,
+): string {
+  return getDocumentWorkflowStatusPillClass(document);
 }
 
 export function isPdfDocument(

@@ -3,7 +3,6 @@ import { api, type DocumentRecord, type UpdateDocumentPayload } from '../../../l
 import type { DocumentType } from '../../../data/documentTypes';
 import { documentTypeBadgeClass } from '../../../data/documentRegister';
 import {
-  getDocumentStatusLabel,
   isExternalDraftDocument,
   isInternalDraftDocument,
   isRejectedDocument,
@@ -57,6 +56,7 @@ import { invalidateCachedData } from '../../../lib/data/clientDataCache';
 import { runWithMinDuration } from '../../../lib/ui/runWithMinDuration';
 import { DocumentWorkflowStepper } from './DocumentWorkflowStepper';
 import { DocumentLiveMeetingsPanel } from './DocumentLiveMeetingsPanel';
+import { DocumentWorkflowStatusPill } from './DocumentWorkflowStatusPill';
 import { DocumentFieldSelectWithAdd } from './DocumentFieldSelectWithAdd';
 import { DocumentDistributionAccessField } from './DocumentDistributionAccessField';
 import { formatDistributionAccessSummary } from '../../../lib/documents/distributionAccess';
@@ -774,7 +774,6 @@ export function DocumentDetailView({
     (isUserOutstandingReviewer(user, document, teamUsers) || isAssignedOwner);
   const canFinalApprove =
     pendingFinalApproval && canApprove && isUserDesignatedApprover(user, document, teamUsers);
-  const workflowStatusLabel = getDocumentStatusLabel(document);
   const reviewedByLabel = resolveTeamMemberLabel(document.reviewedBy, teamUsers);
   const isCreator =
     (user?.email?.toLowerCase() ?? '') === (document.createdBy?.toLowerCase() ?? '');
@@ -1098,13 +1097,7 @@ export function DocumentDetailView({
                 ) : null}
                 <InfoRow
                   label="Workflow Status"
-                  value={
-                    workflowStatusLabel !== document.status ? (
-                      <span className="doc-badge badge-draft">{workflowStatusLabel}</span>
-                    ) : (
-                      document.status
-                    )
-                  }
+                  value={<DocumentWorkflowStatusPill document={document} compact />}
                 />
                 {!isExternal ? (
                   <InfoRow label="Reviewed By" value={reviewedByLabel} />

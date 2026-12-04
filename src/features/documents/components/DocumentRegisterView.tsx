@@ -9,11 +9,9 @@ import { generateDocumentCode } from '../../../lib/documentCode';
 import { getDocumentDisplayCode } from '../../../lib/search/documentSearch';
 import { invalidateCachedData } from '../../../lib/data/clientDataCache';
 import {
-  getDocumentStatusLabel,
-  isPendingApprovalDocument,
   isRegisterPendingDocument,
-  isRejectedDocument,
 } from '../../../lib/documentStatus';
+import { DocumentWorkflowStatusPill } from './DocumentWorkflowStatusPill';
 import { DocumentTypeMenu } from './DocumentTypeMenu';
 import { ProcessMenu } from './ProcessMenu';
 import { EmptyDraftsLottie } from './EmptyDraftsLottie';
@@ -102,26 +100,39 @@ function CalendarIcon() {
   );
 }
 
-function getRegisterStatusLabel(doc: DocumentRecord) {
-  const label = getDocumentStatusLabel(doc);
-  if (label === 'Pending Review' || label === 'Pending Approval') return 'PENDING';
-  if (label === 'Not Approved') return 'REJECTED';
-  return label.toUpperCase();
-}
+function DocumentRegisterOriginCell({
+  documentOrigin,
+  showLabel = true,
+}: {
+  documentOrigin?: DocumentRecord['documentOrigin'];
+  showLabel?: boolean;
+}) {
+  const isExternal = documentOrigin === 'External';
+  const kind = isExternal ? 'external' : 'internal';
 
-function getRegisterStatusClass(doc: DocumentRecord) {
-  if (isPendingApprovalDocument(doc)) return 'doc-reg-pill-pending';
-  if (isRejectedDocument(doc)) return 'doc-reg-pill-rejected';
-  switch (doc.status) {
-    case 'Active':
-      return 'doc-reg-pill-sent';
-    case 'Draft':
-      return 'doc-reg-pill-draft';
-    case 'Obsolete':
-      return 'doc-reg-pill-obsolete';
-    default:
-      return 'doc-reg-pill-draft';
-  }
+  return (
+    <div className={`doc-reg-origin-cell${showLabel ? ' doc-reg-origin-cell--labeled' : ''}`}>
+      <span
+        className={`doc-reg-origin-icon ${kind}`}
+        title={isExternal ? 'External document' : 'Internal document'}
+      >
+        {isExternal ? (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+            <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z" />
+            <path d="M3 9l2.5-5h13L21 9" />
+          </svg>
+        ) : (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+            <path d="M4 4h16v16H4z" />
+            <path d="m22 6-10 7L2 6" />
+          </svg>
+        )}
+      </span>
+      {showLabel ? (
+        <span className="doc-reg-origin-label">{isExternal ? 'External' : 'Internal'}</span>
+      ) : null}
+    </div>
+  );
 }
 
 function FormField({
@@ -893,11 +904,11 @@ export function DocumentRegisterView({
             <table className="doc-reg-table doc-control-table">
               <colgroup>
                 <col className="doc-reg-col-check-col" />
-                <col />
+                <col className="doc-reg-col-origin" />
                 <col className="doc-reg-col-status" />
                 <col className="doc-reg-col-code" />
-                <col />
-                <col />
+                <col className="doc-reg-col-title" />
+                <col className="doc-reg-col-type" />
                 <col className="doc-reg-col-process" />
                 <col className="doc-reg-col-owner" />
                 <col className="doc-reg-col-actions-col" />
@@ -913,11 +924,11 @@ export function DocumentRegisterView({
                       aria-label="Select all documents"
                     />
                   </th>
-                  <th>Origin <SortIcon /></th>
+                  <th className="doc-reg-col-origin">Origin <SortIcon /></th>
                   <th className="doc-reg-col-status">Status <SortIcon /></th>
                   <th className="doc-reg-col-code">Document Code <SortIcon /></th>
-                  <th>Document Title <SortIcon /></th>
-                  <th>Document Type <SortIcon /></th>
+                  <th className="doc-reg-col-title">Document Title <SortIcon /></th>
+                  <th className="doc-reg-col-type">Document Type <SortIcon /></th>
                   <th className="doc-reg-col-process">Process <SortIcon /></th>
                   <th className="doc-reg-col-owner">Owner <SortIcon /></th>
                   <th className="doc-reg-col-actions">Actions</th>
@@ -942,35 +953,11 @@ export function DocumentRegisterView({
                           aria-label={`Select ${doc.title}`}
                         />
                       </td>
-                      <td>
-                        <div className="doc-reg-origin-cell">
-                          <span className="doc-reg-bookmark" aria-hidden="true">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                            </svg>
-                          </span>
-                          <span
-                            className={`doc-reg-origin-icon ${doc.documentOrigin === 'External' ? 'external' : 'internal'}`}
-                            title={doc.documentOrigin === 'External' ? 'External document' : 'Internal document'}
-                          >
-                            {doc.documentOrigin === 'External' ? (
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                                <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z" />
-                                <path d="M3 9l2.5-5h13L21 9" />
-                              </svg>
-                            ) : (
-                              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                                <path d="M4 4h16v16H4z" />
-                                <path d="m22 6-10 7L2 6" />
-                              </svg>
-                            )}
-                          </span>
-                        </div>
+                      <td className="doc-reg-col-origin">
+                        <DocumentRegisterOriginCell documentOrigin={doc.documentOrigin} showLabel />
                       </td>
                       <td className="doc-reg-col-status">
-                        <span className={`doc-reg-pill ${getRegisterStatusClass(doc)}`}>
-                          {getRegisterStatusLabel(doc)}
-                        </span>
+                        <DocumentWorkflowStatusPill document={doc} />
                       </td>
                       <td className="doc-reg-col-code">
                         <div className="doc-reg-code-cell">
@@ -999,8 +986,10 @@ export function DocumentRegisterView({
                           </div>
                         </div>
                       </td>
-                      <td className="doc-reg-title-cell">{doc.title}</td>
-                      <td>
+                      <td className="doc-reg-title-cell doc-reg-col-title" title={doc.title}>
+                        {doc.title}
+                      </td>
+                      <td className="doc-reg-col-type">
                         <span className={`doc-reg-type-pill ${documentTypeBadgeClass(doc.type)}`}>
                           <DocumentTypeIcon type={doc.type} />
                           {doc.type}

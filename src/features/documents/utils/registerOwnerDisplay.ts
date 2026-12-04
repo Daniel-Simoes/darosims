@@ -2,6 +2,10 @@ import type { DocumentRecord } from '../../../types/documents';
 import { hasOpenDocumentRevision } from '../../../lib/documents/documentPublishedBaseline';
 import { formatDistributionAccessOwnerPrimary } from '../../../lib/documents/distributionAccess';
 import {
+  EXTERNAL_REVIEW_SKIP_LABEL,
+  isExternalControlDocument,
+} from '../../../lib/documents/documentOrigin';
+import {
   isPendingApprovalDocument,
   isPendingFinalApprovalDocument,
 } from '../../../lib/documentStatus';
@@ -46,16 +50,31 @@ function originatorLine(doc: DocumentRecord, teamUsers: TeamUser[]): string | un
   return `Created by ${label}`;
 }
 
+export const EXTERNAL_REGISTER_REVIEW_LINE = 'Review Not Required (External Document)';
+
+function isExternalReviewSkipLabel(value: string | undefined): boolean {
+  const raw = value?.trim();
+  if (!raw) return false;
+  return raw.toLowerCase() === EXTERNAL_REVIEW_SKIP_LABEL.toLowerCase();
+}
+
+function externalReviewNotRequiredLine(): string {
+  return EXTERNAL_REGISTER_REVIEW_LINE;
+}
+
 function reviewedByLine(doc: DocumentRecord, teamUsers: TeamUser[]): string | undefined {
+  if (isExternalControlDocument(doc) || isExternalReviewSkipLabel(doc.reviewedBy)) {
+    return externalReviewNotRequiredLine();
+  }
   const reviewer = resolvePersonLabel(doc.reviewedBy, teamUsers);
   if (!reviewer) return undefined;
   return `Reviewed by ${reviewer}`;
 }
 
-function toBeApprovedByLine(doc: DocumentRecord, teamUsers: TeamUser[]): string | undefined {
+function waitingApprovalFromLine(doc: DocumentRecord, teamUsers: TeamUser[]): string | undefined {
   const approver = resolvePersonLabel(doc.approver?.trim(), teamUsers);
   if (!approver) return undefined;
-  return `To be approved by ${approver}`;
+  return `Waiting approval from ${approver}`;
 }
 
 /** Full approval trail as separate lines (created → reviewed → approved). */
@@ -68,7 +87,9 @@ function approvedDocumentMetaLines(doc: DocumentRecord, teamUsers: TeamUser[]): 
   const reviewerRef =
     doc.reviewedBy?.trim() ||
     (doc.reviewedAt || doc.status === 'Active' ? doc.owner?.trim() : '');
-  if (reviewerRef) {
+  if (isExternalControlDocument(doc) || isExternalReviewSkipLabel(reviewerRef)) {
+    lines.push(externalReviewNotRequiredLine());
+  } else if (reviewerRef) {
     const reviewer = resolvePersonLabel(reviewerRef, teamUsers);
     if (reviewer) lines.push(`Reviewed by ${reviewer}`);
   }
@@ -159,9 +180,18 @@ export function getDocumentRegisterOwnerDisplay(
   }
 
   if (isPendingApprovalDocument(doc)) {
+    const isExternal = isExternalControlDocument(doc);
+    const pendingMeta = [
+      originator,
+      isExternal ? externalReviewNotRequiredLine() : undefined,
+      waitingApprovalFromLine(doc, teamUsers),
+    ].filter((line): line is string => Boolean(line));
+
     return buildDisplay(
-      primaryWithRole(reviewerPrimary(doc, teamUsers), 'Reviewer'),
-      [originator, toBeApprovedByLine(doc, teamUsers)].filter((line): line is string => Boolean(line)),
+      isExternal
+        ? primaryWithRole(approverPrimary(doc, teamUsers), 'Approver')
+        : primaryWithRole(reviewerPrimary(doc, teamUsers), 'Reviewer'),
+      pendingMeta,
     );
   }
 
@@ -173,15 +203,33 @@ export function getDocumentRegisterOwnerDisplay(
   }
 
   if (doc.status === 'Draft' && doc.submittedAt && !doc.reviewedAt) {
+    const isExternal = isExternalControlDocument(doc);
     return buildDisplay(
-      primaryWithRole(reviewerPrimary(doc, teamUsers), 'Reviewer'),
-      [originator, toBeApprovedByLine(doc, teamUsers)].filter((line): line is string => Boolean(line)),
+      isExternal
+        ? primaryWithRole(approverPrimary(doc, teamUsers), 'Approver')
+        : primaryWithRole(reviewerPrimary(doc, teamUsers), 'Reviewer'),
+      [
+        originator,
+        isExternal ? externalReviewNotRequiredLine() : undefined,
+        waitingApprovalFromLine(doc, teamUsers),
+      ].filter((line): line is string => Boolean(line)),
     );
   }
 
   const meta: string[] = originator ? [originator] : [];
-  if (toBeApprovedByLine(doc, teamUsers) && doc.approver?.trim() && doc.approver.trim() !== doc.owner?.trim()) {
-    meta.push(toBeApprovedByLine(doc, teamUsers)!);
+  const approvalWaitLine = waitingApprovalFromLine(doc, teamUsers);
+  if (approvalWaitLine && doc.approver?.trim() && doc.approver.trim() !== doc.owner?.trim()) {
+    meta.push(approvalWaitLine);
+  }
+
+  if (isExternalControlDocument(doc)) {
+    if (!meta.includes(EXTERNAL_REGISTER_REVIEW_LINE)) {
+      meta.push(externalReviewNotRequiredLine());
+    }
+    if (approvalWaitLine && !meta.includes(approvalWaitLine)) {
+      meta.push(approvalWaitLine);
+    }
+    return buildDisplay(primaryWithRole(approverPrimary(doc, teamUsers), 'Approver'), meta);
   }
 
   return buildDisplay(reviewerPrimary(doc, teamUsers) || revisionStarterPrimary(doc, teamUsers), meta);
