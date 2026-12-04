@@ -202,6 +202,19 @@
   }
 }
 
+.dd-workflow-status-narrative {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.dd-workflow-status-narrative-input {
+  font-weight: 600;
+  color: #334155;
+  background: #f8fafc;
+}
+
 .dd-workflow-stepper {
   position: relative;
   margin: 0 0 16px;

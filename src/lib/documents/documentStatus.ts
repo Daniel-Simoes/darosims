@@ -1,7 +1,13 @@
 import type { DocumentRecord } from '../../types/documents';
+import { isExternalControlDocument } from './documentOrigin';
 
 type DocumentStatusInput = Pick<DocumentRecord, 'status'> &
-  Partial<Pick<DocumentRecord, 'submittedAt' | 'rejectionReason' | 'documentOrigin' | 'reviewedAt'>>;
+  Partial<
+    Pick<
+      DocumentRecord,
+      'submittedAt' | 'rejectionReason' | 'rejectionStage' | 'documentOrigin' | 'reviewedAt'
+    >
+  >;
 
 export function isInternalDraftDocument(document: DocumentStatusInput): boolean {
   return document.documentOrigin !== 'External' && document.status === 'Draft';
@@ -39,6 +45,42 @@ export function isRejectedDocument(document: DocumentStatusInput): boolean {
     !document.submittedAt &&
     Boolean(document.rejectionReason?.trim())
   );
+}
+
+/** Narrative workflow status on the document detail / edit screen. */
+export function getDocumentDetailWorkflowStatusLabel(
+  document: DocumentStatusInput & Pick<DocumentRecord, 'reviewedAt'>,
+): string {
+  if (document.status === 'Active') {
+    return 'Document approved';
+  }
+  if (document.status === 'Obsolete') {
+    return 'Document obsolete';
+  }
+
+  if (isRejectedDocument(document)) {
+    if (document.rejectionStage === 'review') {
+      return 'Not approved in review';
+    }
+    return 'Document not approved';
+  }
+
+  if (isExternalControlDocument(document)) {
+    if (isPendingFinalApprovalDocument(document) || document.submittedAt) {
+      return 'Document created (awaiting approval)';
+    }
+    return 'Document created (awaiting approval)';
+  }
+
+  if (isPendingFinalApprovalDocument(document)) {
+    return 'Document created and reviewed (awaiting approval)';
+  }
+
+  if (isPendingApprovalDocument(document) || document.status === 'Draft') {
+    return 'Document created (awaiting review and approval)';
+  }
+
+  return document.status;
 }
 
 export function getDocumentStatusLabel(

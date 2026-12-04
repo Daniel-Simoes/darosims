@@ -295,6 +295,7 @@ export async function submitDocumentForApproval(
       rejectionReason: undefined,
       rejectedAt: undefined,
       rejectedBy: undefined,
+      rejectionStage: undefined,
     };
     documents[index] = updated;
     await writeAllDocuments(documents);
@@ -322,6 +323,7 @@ export async function submitDocumentForApproval(
   updated.rejectionReason = undefined;
   updated.rejectedAt = undefined;
   updated.rejectedBy = undefined;
+  updated.rejectionStage = undefined;
 
   documents[index] = updated;
   await writeAllDocuments(documents);
@@ -352,6 +354,8 @@ export async function rejectDocumentForApproval(
     throw new Error('Rejection reason is required');
   }
 
+  const rejectionStage: 'review' | 'approval' = existing.reviewedAt ? 'approval' : 'review';
+
   const updated: DocumentRecord = {
     ...existing,
     submittedAt: undefined,
@@ -362,6 +366,7 @@ export async function rejectDocumentForApproval(
     rejectionReason: trimmedReason,
     rejectedAt: new Date().toISOString(),
     rejectedBy,
+    rejectionStage,
   };
   documents[index] = updated;
   await writeAllDocuments(documents);

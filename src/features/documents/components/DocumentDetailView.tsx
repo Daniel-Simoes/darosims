@@ -3,6 +3,7 @@ import { api, type DocumentRecord, type UpdateDocumentPayload } from '../../../l
 import type { DocumentType } from '../../../data/documentTypes';
 import { documentTypeBadgeClass } from '../../../data/documentRegister';
 import {
+  getDocumentDetailWorkflowStatusLabel,
   isExternalDraftDocument,
   isInternalDraftDocument,
   isRejectedDocument,
@@ -20,6 +21,7 @@ import {
   formatReviewersSummary,
   isUserOutstandingReviewer,
 } from '../../../lib/documents/multiReviewerWorkflow';
+import { formatApproversSummary } from '../../../lib/documents/multiApproverWorkflow';
 import { useTeamUsers } from '../../../context/TeamUsersContext';
 import { DocumentDetailSkeleton } from '../../../components/common/skeletons/DashboardSkeletons';
 import { getCachedData } from '../../../lib/data/clientDataCache';
@@ -56,14 +58,12 @@ import { invalidateCachedData } from '../../../lib/data/clientDataCache';
 import { runWithMinDuration } from '../../../lib/ui/runWithMinDuration';
 import { DocumentWorkflowStepper } from './DocumentWorkflowStepper';
 import { DocumentLiveMeetingsPanel } from './DocumentLiveMeetingsPanel';
-import { DocumentWorkflowStatusPill } from './DocumentWorkflowStatusPill';
 import { DocumentFieldSelectWithAdd } from './DocumentFieldSelectWithAdd';
 import { DocumentDistributionAccessField } from './DocumentDistributionAccessField';
 import { formatDistributionAccessSummary } from '../../../lib/documents/distributionAccess';
 import { DocumentDetailHeaderPortal } from './DocumentDetailHeaderPortal';
 import './DocumentDetailView.css';
 
-const STATUSES: DocumentRecord['status'][] = ['Active', 'Draft', 'Obsolete'];
 
 interface DocumentDetailViewProps {
   documentId: string;
@@ -1077,7 +1077,7 @@ export function DocumentDetailView({
               <section className="dd-card">
                 <h3 className="dd-card-title">Control & Approval</h3>
                 {!isExternal ? (
-                  <InfoRow label="Document Owner (Reviewer)" value={formatReviewersSummary(document)} />
+                  <InfoRow label="Document Review" value={formatReviewersSummary(document)} />
                 ) : null}
                 {pendingReview && (document.reviewSignoffs?.length ?? 0) > 0 ? (
                   <InfoRow
@@ -1085,10 +1085,7 @@ export function DocumentDetailView({
                     value={document.reviewSignoffs?.map((item) => item.name || item.email).join('; ')}
                   />
                 ) : null}
-                <InfoRow
-                  label="Final Approver"
-                  value={getDesignatedApprover(document) || document.owner}
-                />
+                <InfoRow label="Final Approver" value={formatApproversSummary(document)} />
                 {pendingFinalApproval && (document.approvalSignoffs?.length ?? 0) > 0 ? (
                   <InfoRow
                     label="Approvals recorded"
@@ -1097,7 +1094,11 @@ export function DocumentDetailView({
                 ) : null}
                 <InfoRow
                   label="Workflow Status"
-                  value={<DocumentWorkflowStatusPill document={document} compact />}
+                  value={
+                    <span className="dd-workflow-status-narrative">
+                      {getDocumentDetailWorkflowStatusLabel(document)}
+                    </span>
+                  }
                 />
                 {!isExternal ? (
                   <InfoRow label="Reviewed By" value={reviewedByLabel} />
@@ -1257,20 +1258,22 @@ export function DocumentDetailView({
               <section className="dd-card">
                 <h3 className="dd-card-title">Control & Approval</h3>
                 <div className="dd-edit-grid">
-                  <div ref={ownerFieldRef}>
-                    <EditField label="Document Owner (Reviewer)">
-                      <select
-                        className="dd-input"
-                        value={form.owner}
-                        onChange={(e) => updateField('owner', e.target.value)}
-                      >
-                        <option value="">Select document owner...</option>
-                        {teamUsers.map((owner) => (
-                          <option key={owner.email} value={owner.name}>{owner.name}</option>
-                        ))}
-                      </select>
-                    </EditField>
-                  </div>
+                  {form.documentOrigin !== 'External' ? (
+                    <div ref={ownerFieldRef}>
+                      <EditField label="Document Review">
+                        <select
+                          className="dd-input"
+                          value={form.owner}
+                          onChange={(e) => updateField('owner', e.target.value)}
+                        >
+                          <option value="">Select reviewer...</option>
+                          {teamUsers.map((owner) => (
+                            <option key={owner.email} value={owner.name}>{owner.name}</option>
+                          ))}
+                        </select>
+                      </EditField>
+                    </div>
+                  ) : null}
                   <EditField label="Final Approver">
                     <select
                       className="dd-input"
@@ -1284,26 +1287,22 @@ export function DocumentDetailView({
                     </select>
                   </EditField>
                   <EditField label="Workflow Status">
-                    <select
-                      className="dd-input"
-                      value={form.status}
-                      onChange={(e) => updateField('status', e.target.value as DocumentRecord['status'])}
-                    >
-                      {STATUSES.map((s) => {
-                        const isActiveOption = s === 'Active';
-                        const disableActive =
-                          isActiveOption &&
-                          document.status === 'Draft' &&
-                          !canApprove;
-
-                        return (
-                          <option key={s} value={s} disabled={disableActive}>
-                            {s}
-                            {disableActive ? ' (approvers only)' : ''}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    {document.status === 'Active' ? (
+                      <select
+                        className="dd-input"
+                        value={form.status}
+                        onChange={(e) => updateField('status', e.target.value as DocumentRecord['status'])}
+                      >
+                        <option value="Active">Document approved</option>
+                        <option value="Obsolete">Document obsolete</option>
+                      </select>
+                    ) : (
+                      <input
+                        className="dd-input dd-workflow-status-narrative-input"
+                        readOnly
+                        value={getDocumentDetailWorkflowStatusLabel(document)}
+                      />
+                    )}
                   </EditField>
                   <EditField label="Approved By">
                     <input

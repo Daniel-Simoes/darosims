@@ -66,6 +66,7 @@ export interface DocumentRecord {
   rejectionReason?: string;
   rejectedAt?: string;
   rejectedBy?: string;
+  rejectionStage?: 'review' | 'approval';
   publishedBaseline?: DocumentPublishedBaseline;
   revisionStartedBy?: string;
   revisionTargetVersion?: number;
