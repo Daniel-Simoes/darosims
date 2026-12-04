@@ -83,15 +83,18 @@ function EditField({
   label,
   children,
   wide,
+  locked,
 }: {
   label: string;
   children: ReactNode;
   wide?: boolean;
+  /** Fixed metadata from creation — no focus, clicks, or nested controls. */
+  locked?: boolean;
 }) {
   return (
-    <div className={`dd-edit-field ${wide ? 'wide' : ''}`}>
+    <div className={`dd-edit-field ${wide ? 'wide' : ''} ${locked ? 'is-locked' : ''}`}>
       <span className="dd-edit-label">{label}</span>
-      {children}
+      {locked ? <div className="dd-locked-value">{children}</div> : children}
     </div>
   );
 }
@@ -1101,43 +1104,39 @@ export function DocumentDetailView({
                       onChange={(e) => updateField('title', e.target.value)}
                     />
                   </EditField>
-                  <EditField label="Document Type">
-                    <input className="dd-input" value={form.type} readOnly />
+                  <EditField label="Document Type" locked>
+                    <span className={`doc-badge ${documentTypeBadgeClass(form.type)}`}>
+                      {form.type || '—'}
+                    </span>
                   </EditField>
-                  <EditField label="Process">
-                    <input className="dd-input" value={form.process} readOnly />
+                  <EditField label="Process" locked>
+                    {form.process || '—'}
                   </EditField>
-                  <EditField label="Document Origin">
-                    <input className="dd-input" value={form.documentOrigin || 'Internal'} readOnly />
+                  <EditField label="Document Origin" locked>
+                    {form.documentOrigin || 'Internal'}
                   </EditField>
                   {form.documentOrigin === 'External' ? (
                     <>
-                      <EditField label="External Reference">
-                        <input className="dd-input" value={form.externalRef} readOnly />
+                      <EditField label="External Reference" locked>
+                        {form.externalRef || '—'}
                       </EditField>
-                      <EditField label="Version / Edition">
-                        <input className="dd-input" value={form.externalVersion} readOnly />
+                      <EditField label="Version / Edition" locked>
+                        {form.externalVersion || '—'}
                       </EditField>
                     </>
                   ) : (
                     <>
-                      <EditField label="Document Code">
-                        <input className="dd-input" value={document.code || '—'} readOnly />
+                      <EditField label="Document Code" locked>
+                        {document.code || '—'}
                       </EditField>
-                      <EditField label="Version">
-                        <input
-                          className="dd-input"
-                          value={String(
-                            formatRevisionVersionLabel(
-                              Number(document.version) || 1,
-                            ),
-                          ).padStart(2, '0')}
-                          readOnly
-                        />
+                      <EditField label="Version" locked>
+                        {String(
+                          formatRevisionVersionLabel(Number(document.version) || 1),
+                        ).padStart(2, '0')}
                       </EditField>
                     </>
                   )}
-                  <EditField label="Attached File" wide>
+                  <EditField label="Attached File" wide locked={!canReplaceDocumentFile}>
                     {canReplaceDocumentFile ? (
                       <div className="dd-revision-file">
                         <p className="dd-revision-file-current">
@@ -1172,7 +1171,7 @@ export function DocumentDetailView({
                         </p>
                       </div>
                     ) : (
-                      <input className="dd-input" value={document.fileName || '—'} readOnly />
+                      document.fileName || '—'
                     )}
                   </EditField>
                 </div>
@@ -1183,19 +1182,18 @@ export function DocumentDetailView({
                 <div className="dd-edit-grid">
                   {form.documentOrigin !== 'External' ? (
                     <div ref={ownerFieldRef}>
-                      <EditField label="Document Review">
-                        <input
-                          className="dd-input"
-                          value={formatReviewersSummary(document)}
-                          readOnly
-                        />
+                      <EditField label="Document Review" locked>
+                        {formatReviewersSummary(document)}
                       </EditField>
                     </div>
                   ) : null}
-                  <EditField label="Final Approver">
-                    <input className="dd-input" value={formatApproversSummary(document)} readOnly />
+                  <EditField label="Final Approver" locked>
+                    {formatApproversSummary(document)}
                   </EditField>
-                  <EditField label="Workflow Status">
+                  <EditField
+                    label="Workflow Status"
+                    locked={document.status !== 'Active'}
+                  >
                     {document.status === 'Active' ? (
                       <select
                         className="dd-input"
@@ -1206,20 +1204,13 @@ export function DocumentDetailView({
                         <option value="Obsolete">Document obsolete</option>
                       </select>
                     ) : (
-                      <input
-                        className="dd-input dd-workflow-status-narrative-input"
-                        readOnly
-                        value={getDocumentDetailWorkflowStatusLabel(document)}
-                      />
+                      <span className="dd-workflow-status-narrative">
+                        {getDocumentDetailWorkflowStatusLabel(document)}
+                      </span>
                     )}
                   </EditField>
-                  <EditField label="Approved By">
-                    <input
-                      className="dd-input"
-                      value={form.approvedBy}
-                      readOnly
-                      placeholder="Set automatically on approval"
-                    />
+                  <EditField label="Approved By" locked>
+                    {form.approvedBy || '—'}
                   </EditField>
                   <EditField label="Department">
                     <DocumentFieldSelectWithAdd
@@ -1328,15 +1319,11 @@ export function DocumentDetailView({
               <section className="dd-card">
                 <h3 className="dd-card-title">System Information</h3>
                 <div className="dd-edit-grid">
-                  <EditField label="Created By">
-                    <input className="dd-input" value={document.createdBy || '—'} readOnly />
+                  <EditField label="Created By" locked>
+                    {document.createdBy || '—'}
                   </EditField>
-                  <EditField label="Created At">
-                    <input
-                      className="dd-input"
-                      value={document.createdAt ? new Date(document.createdAt).toLocaleString() : '—'}
-                      readOnly
-                    />
+                  <EditField label="Created At" locked>
+                    {document.createdAt ? new Date(document.createdAt).toLocaleString() : '—'}
                   </EditField>
                 </div>
               </section>

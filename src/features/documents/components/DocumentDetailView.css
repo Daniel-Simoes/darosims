@@ -222,6 +222,36 @@
   cursor: default;
 }
 
+.dd-edit-field.is-locked {
+  cursor: default;
+}
+
+.dd-edit-field.is-locked .dd-locked-value,
+.dd-edit-field.is-locked .dd-edit-label {
+  cursor: default;
+}
+
+.dd-locked-value {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #475569;
+  background: #f1f5f9;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  cursor: default;
+}
+
+.dd-locked-value .dd-workflow-status-narrative {
+  font-size: 14px;
+}
+
 .dd-workflow-stepper {
   position: relative;
   margin: 0 0 16px;
