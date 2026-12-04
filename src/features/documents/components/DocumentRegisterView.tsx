@@ -1,6 +1,5 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, fetchDocumentFileBlob, type CreateDocumentPayload, type DocumentRecord } from '../../../lib/api';
-import { documentTypeBadgeClass } from '../../../data/documentRegister';
 import { DOCUMENT_TYPES } from '../../../data/documentTypes';
 import { downloadDocumentRegisterCsv } from '../utils/documentRegisterExport';
 import { useTeamUsers } from '../../../context/TeamUsersContext';
@@ -11,7 +10,6 @@ import { invalidateCachedData } from '../../../lib/data/clientDataCache';
 import {
   isRegisterPendingDocument,
 } from '../../../lib/documentStatus';
-import { DocumentWorkflowStatusPill } from './DocumentWorkflowStatusPill';
 import { DocumentTypeMenu } from './DocumentTypeMenu';
 import { ProcessMenu } from './ProcessMenu';
 import { EmptyDraftsLottie } from './EmptyDraftsLottie';
@@ -30,11 +28,8 @@ import {
   type DocumentCommentsBlockReason,
 } from '../../../lib/documents/documentCommentsGate';
 import { buildDocumentReviewHistoryRows, buildDocumentReviewTimeline } from '../utils/reviewHistory';
-import { getDocumentRegisterOwnerDisplay, isRegisterOwnerMetaPositive } from '../utils/registerOwnerDisplay';
 import { applyReviewScheduleNextDate } from '../../../lib/documents/reviewSchedule';
-import { DocumentRegisterTableActions } from './DocumentRegisterTableActions';
-import { DocumentTypeIcon } from '../utils/registerTypeAvatar';
-import { DocumentCreatedInfoButton } from './DocumentCreatedInfoButton';
+import { DocumentControlTable } from './DocumentControlTable';
 import type { DocumentEventRecord } from '../../../types/audit';
 import type { DocumentArchiveRecord } from '../../../types/documentArchive';
 
@@ -83,55 +78,12 @@ const emptyForm = {
   comments: '',
 };
 
-function SortIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
-    </svg>
-  );
-}
-
 function CalendarIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
       <rect x="3" y="4" width="18" height="18" rx="2" />
       <path d="M16 2v4M8 2v4M3 10h18" />
     </svg>
-  );
-}
-
-function DocumentRegisterOriginCell({
-  documentOrigin,
-  showLabel = true,
-}: {
-  documentOrigin?: DocumentRecord['documentOrigin'];
-  showLabel?: boolean;
-}) {
-  const isExternal = documentOrigin === 'External';
-  const kind = isExternal ? 'external' : 'internal';
-
-  return (
-    <div className={`doc-reg-origin-cell${showLabel ? ' doc-reg-origin-cell--labeled' : ''}`}>
-      <span
-        className={`doc-reg-origin-icon ${kind}`}
-        title={isExternal ? 'External document' : 'Internal document'}
-      >
-        {isExternal ? (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-            <path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z" />
-            <path d="M3 9l2.5-5h13L21 9" />
-          </svg>
-        ) : (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-            <path d="M4 4h16v16H4z" />
-            <path d="m22 6-10 7L2 6" />
-          </svg>
-        )}
-      </span>
-      {showLabel ? (
-        <span className="doc-reg-origin-label">{isExternal ? 'External' : 'Internal'}</span>
-      ) : null}
-    </div>
   );
 }
 
@@ -901,153 +853,25 @@ export function DocumentRegisterView({
               </p>
             </div>
           ) : (
-            <table className="doc-reg-table doc-control-table">
-              <colgroup>
-                <col className="doc-reg-col-check-col" />
-                <col className="doc-reg-col-origin" />
-                <col className="doc-reg-col-status" />
-                <col className="doc-reg-col-code" />
-                <col className="doc-reg-col-title" />
-                <col className="doc-reg-col-type" />
-                <col className="doc-reg-col-process" />
-                <col className="doc-reg-col-owner" />
-                <col className="doc-reg-col-actions-col" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th className="doc-reg-col-check">
-                    <input
-                      type="checkbox"
-                      className="doc-reg-checkbox"
-                      checked={allSelected}
-                      onChange={toggleSelectAll}
-                      aria-label="Select all documents"
-                    />
-                  </th>
-                  <th className="doc-reg-col-origin">Origin <SortIcon /></th>
-                  <th className="doc-reg-col-status">Status <SortIcon /></th>
-                  <th className="doc-reg-col-code">Document Code <SortIcon /></th>
-                  <th className="doc-reg-col-title">Document Title <SortIcon /></th>
-                  <th className="doc-reg-col-type">Document Type <SortIcon /></th>
-                  <th className="doc-reg-col-process">Process <SortIcon /></th>
-                  <th className="doc-reg-col-owner">Owner <SortIcon /></th>
-                  <th className="doc-reg-col-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedDocuments.map((doc) => {
-                  const registerCode = getDocumentDisplayCode(doc) || '—';
-                  const ownerDisplay = getDocumentRegisterOwnerDisplay(doc, teamUsers);
-
-                  return (
-                    <tr
-                      key={doc.id}
-                      className={`doc-reg-row ${selectedIds.has(doc.id) ? 'selected' : ''}`}
-                    >
-                      <td className="doc-reg-col-check">
-                        <input
-                          type="checkbox"
-                          className="doc-reg-checkbox"
-                          checked={selectedIds.has(doc.id)}
-                          onChange={() => toggleSelectRow(doc.id)}
-                          aria-label={`Select ${doc.title}`}
-                        />
-                      </td>
-                      <td className="doc-reg-col-origin">
-                        <DocumentRegisterOriginCell documentOrigin={doc.documentOrigin} showLabel />
-                      </td>
-                      <td className="doc-reg-col-status">
-                        <DocumentWorkflowStatusPill document={doc} />
-                      </td>
-                      <td className="doc-reg-col-code">
-                        <div className="doc-reg-code-cell">
-                          <DocumentCreatedInfoButton record={doc} teamUsers={teamUsers} />
-                          <div className="doc-reg-code-text">
-                            <button
-                              type="button"
-                              className="doc-reg-code-link"
-                              onClick={() => onDocumentClick?.(doc.id)}
-                            >
-                              {registerCode}
-                            </button>
-                            {registerCode !== '—' ? (
-                              <button
-                                type="button"
-                                className="doc-reg-copy-btn"
-                                title="Copy reference"
-                                onClick={() => copyRegisterValue(registerCode)}
-                              >
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                  <rect x="9" y="9" width="13" height="13" rx="2" />
-                                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                </svg>
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="doc-reg-title-cell doc-reg-col-title" title={doc.title}>
-                        {doc.title}
-                      </td>
-                      <td className="doc-reg-col-type">
-                        <span className={`doc-reg-type-pill ${documentTypeBadgeClass(doc.type)}`}>
-                          <DocumentTypeIcon type={doc.type} />
-                          {doc.type}
-                        </span>
-                      </td>
-                      <td className="doc-reg-process-cell doc-reg-col-process">
-                        <span className="doc-reg-process-inner">
-                          <span className="doc-reg-process-icon" aria-hidden="true">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
-                              <path d="M3 7h18v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
-                              <path d="M3 7l3-4h12l3 4" />
-                            </svg>
-                          </span>
-                          {doc.process || '—'}
-                        </span>
-                      </td>
-                      <td className="doc-reg-col-owner">
-                        <div className="doc-reg-stack">
-                          <span
-                            className="doc-reg-stack-primary"
-                            title={ownerDisplay.primaryTitle ?? undefined}
-                          >
-                            {ownerDisplay.primary}
-                          </span>
-                          {ownerDisplay.metaLines.map((line, index) => (
-                            <span
-                              key={`${line}-${index}`}
-                              className={`doc-reg-stack-secondary${
-                                isRegisterOwnerMetaPositive(line) ? ' is-positive' : ''
-                              }`}
-                            >
-                              {line}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="doc-reg-col-actions">
-                        <DocumentRegisterTableActions
-                          doc={doc}
-                          user={user}
-                          deletingId={deletingId}
-                          archivingId={archivingId}
-                          viewingPdfId={viewingPdfId}
-                          onView={() => onDocumentClick?.(doc.id)}
-                          onChat={() => handleCommentsClick(doc)}
-                          onEdit={() => onDocumentClick?.(doc.id, { edit: true })}
-                          onBeginRevision={() => onDocumentClick?.(doc.id, { beginRevision: true })}
-                          onHistory={() => void openReviewHistory(doc)}
-                          onOpenFile={() => void handleViewDocumentPdf(doc)}
-                          onDelete={() => handleDelete(doc)}
-                          onArchive={() => void handleArchive(doc)}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <DocumentControlTable
+              documents={pagedDocuments}
+              selectedIds={selectedIds}
+              allSelected={allSelected}
+              onToggleSelectAll={toggleSelectAll}
+              onToggleSelectRow={toggleSelectRow}
+              teamUsers={teamUsers}
+              user={user}
+              deletingId={deletingId}
+              archivingId={archivingId}
+              viewingPdfId={viewingPdfId}
+              onDocumentClick={onDocumentClick}
+              onCommentsClick={handleCommentsClick}
+              onOpenReviewHistory={(doc) => void openReviewHistory(doc)}
+              onViewDocumentPdf={(doc) => void handleViewDocumentPdf(doc)}
+              onDelete={handleDelete}
+              onArchive={(doc) => void handleArchive(doc)}
+              onCopyRegisterValue={copyRegisterValue}
+            />
           )}
         </div>
 
